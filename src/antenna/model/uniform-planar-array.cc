@@ -167,6 +167,11 @@ UniformPlanarArray::SetPolSlant(double polSlant)
         m_polSlant = polSlant;
         m_cosPolSlant[0] = cos(m_polSlant);
         m_sinPolSlant[0] = sin(m_polSlant);
+        if (m_isDualPolarized)
+        {
+            m_cosPolSlant[1] = cos(m_polSlant - M_PI / 2);
+            m_sinPolSlant[1] = sin(m_polSlant - M_PI / 2);
+        }
         InvalidateChannels();
     }
 }

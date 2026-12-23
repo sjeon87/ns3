@@ -134,6 +134,12 @@ class LeoCircularOrbitMobilityModel : public GeocentricConstantPositionMobilityM
      */
     Vector DoGetGeocentricPosition() const override;
 
+    /**
+     * @brief Returns the Geographic Position (lat, lon, alt) derived from current ECEF position
+     * @return Geographic position (lat [deg], lon [deg], alt [m])
+     */
+    Vector DoGetGeographicPosition() const override;
+
     // Inherited from MobilityModel
     Ptr<MobilityModel> Copy() const override
     {
@@ -162,6 +168,10 @@ class LeoCircularOrbitMobilityModel : public GeocentricConstantPositionMobilityM
     /// Time interval between CourseChange notifications; zero disables
     /// periodic notifications
     Time m_resolutionTimeStep;
+
+    /// Earth rotation period used for ECEF westward plane drift (default 86400 s for legacy
+    /// compatibility; set to 86164.0905 s sidereal day for accurate GEO/NTN orbits)
+    Time m_earthRotationPeriod{Days(1)};
 
     /// Event for course change notification
     EventId m_courseChangeEvent;

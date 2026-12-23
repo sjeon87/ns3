@@ -2255,7 +2255,10 @@ ThreeGppChannelModel::GetThreeGppTable(Ptr<const MobilityModel> aMob,
         }
 
         // Round the elevation angle into a two-digits integer between 10 and 90.
-        int elevAngleQuantized = elevAngle < 10 ? 10 : round(elevAngle / 10) * 10;
+        int elevAngleQuantized =
+            (!std::isfinite(elevAngle) || elevAngle < 10.0)
+                ? 10
+                : std::min(90, static_cast<int>(std::round(elevAngle / 10.0) * 10));
 
         if (m_scenario == "NTN-DenseUrban")
         {

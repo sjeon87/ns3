@@ -524,7 +524,15 @@ ThreeGppPropagationLossModel::DoCalcRxPower(double txPowerDbm,
     Ptr<ChannelCondition> cond = m_channelConditionModel->GetChannelCondition(a, b);
 
     double rxPow = txPowerDbm;
-    rxPow -= GetLoss(cond, a, b);
+    const double pathLossDb = GetLoss(cond, a, b);
+    rxPow -= pathLossDb;
+
+    // Do not apply shadowing / O2I on top of out-of-domain NTN sentinel loss
+    if (pathLossDb >= 499.0 &&
+        dynamic_cast<const ThreeGppNTNPropagationLossModel*>(this) != nullptr)
+    {
+        return rxPow;
+    }
 
     if (m_shadowingEnabled)
     {
@@ -901,8 +909,23 @@ ThreeGppPropagationLossModel::GetShadowing(Ptr<MobilityModel> a,
     bool notFound = false;     // indicates if the shadowing value has not been computed yet
     bool newCondition = false; // indicates if the channel condition has changed
     // the distance vector, that is not a distance but a difference; it is stored with a new
-    // realization too, so that the next evaluation correlates with it
-    const Vector newDistance = GetVectorDifference(a, b);
+    // realization too, so that the next evaluation correlates with it.
+    // For NTN links with fast-moving satellites in ECEF, correlate shadowing with the ground
+    // terminal's displacement rather than the satellite's ~7.5 km/s orbital vector.
+    Vector newDistance = GetVectorDifference(a, b);
+    bool isNtnGroundTracked = false;
+    if (dynamic_cast<const ThreeGppNTNPropagationLossModel*>(this) != nullptr)
+    {
+        auto aGeo = DynamicCast<GeocentricConstantPositionMobilityModel>(a);
+        auto bGeo = DynamicCast<GeocentricConstantPositionMobilityModel>(b);
+        if (aGeo && bGeo)
+        {
+            newDistance = (aGeo->GetGeographicPosition().z <= bGeo->GetGeographicPosition().z)
+                              ? aGeo->GetGeocentricPosition()
+                              : bGeo->GetGeocentricPosition();
+            isNtnGroundTracked = true;
+        }
+    }
     auto it = m_shadowingMap.end(); // the shadowing map iterator
     if (m_shadowingMap.find(key) != m_shadowingMap.end())
     {
@@ -929,11 +952,20 @@ ThreeGppPropagationLossModel::GetShadowing(Ptr<MobilityModel> a,
     else
     {
         // compute a new correlated shadowing loss
-        Vector2D displacement(newDistance.x - it->second.m_distance.x,
-                              newDistance.y - it->second.m_distance.y);
+        double displacementLen = 0.0;
+        if (isNtnGroundTracked)
+        {
+            displacementLen = CalculateDistance(newDistance, it->second.m_distance);
+        }
+        else
+        {
+            Vector2D displacement(newDistance.x - it->second.m_distance.x,
+                                  newDistance.y - it->second.m_distance.y);
+            displacementLen = displacement.GetLength();
+        }
         const double corrDist =
             isO2i ? GetO2iShadowingCorrelationDistance() : GetShadowingCorrelationDistance(cond);
-        double R = exp(-1 * displacement.GetLength() / corrDist);
+        double R = exp(-1 * displacementLen / corrDist);
         shadowingValue = R * it->second.m_shadowing +
                          sqrt(1 - R * R) * m_normRandomVariable->GetValue() * shadowingStd;
     }
@@ -1096,10 +1128,10 @@ ThreeGppPropagationLossModel::GetO2iVehicularLoss(Ptr<MobilityModel> a,
             {
                 continue;
             }
-            // Very fast nodes are not modeled
+            // Very fast nodes (e.g. satellites or high-speed trains) are not modeled for vehicular O2I
             if (velocityKmH > 120)
             {
-                NS_LOG_WARN(
+                NS_LOG_DEBUG(
                     "O2I loss for high-speed (>120 km/h) transit and satellites not implemented");
                 continue;
             }
@@ -2105,7 +2137,8 @@ ThreeGppNTNPropagationLossModel::GetTypeId()
 double
 ThreeGppNTNPropagationLossModel::GetO2iDistance2dIn() const
 {
-    abort();
+    // NTN building entry loss is modeled via ITU-R P.2109 (no 2D indoor distance term)
+    return 0.0;
 }
 
 double

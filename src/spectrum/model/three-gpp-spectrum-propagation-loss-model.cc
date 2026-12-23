@@ -266,8 +266,9 @@ ThreeGppSpectrumPropagationLossModel::CalcBeamformingGain(
     NS_ASSERT(numCluster <= channelParams->m_angle[MatrixBasedChannelModel::AOD_INDEX].size());
     NS_ASSERT(numCluster <= longTerm->GetNumPages());
 
-    // check if channelParams structure is generated in direction s-to-u or u-to-s
-    const bool isSameDir = channelParams->m_nodeIds == channelMatrix->m_nodeIds;
+    // check if channelParams structure is generated in the same direction as the current
+    // transmission (sSpeed -> uSpeed), accounting for reverse channel-matrix reuse (isReverse)
+    const bool isSameDir = (channelParams->m_nodeIds == channelMatrix->m_nodeIds) != isReverse;
 
     // if channel params is generated in the same direction in which we
     // generate the channel matrix, angles and zenith of departure and arrival are ok,

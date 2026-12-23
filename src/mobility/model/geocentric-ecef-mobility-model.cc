@@ -37,4 +37,13 @@ GeocentricEcefMobilityModel::DoGetPosition() const
     return GetGeocentricPosition();
 }
 
+void
+GeocentricEcefMobilityModel::DoSetPosition(const Vector& position)
+{
+    NS_LOG_FUNCTION(this << position);
+
+    // Interpret input directly as ECEF coordinates consistent with DoGetPosition()
+    SetGeocentricPosition(position);
+}
+
 } // namespace ns3

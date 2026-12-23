@@ -1,6 +1,6 @@
 [submodule "contrib/nr"]
 	path = contrib/nr
 	url = https://github.com/sjeon87/nr
-[submodule "contrib/ntn"]
-	path = contrib/ntn
-	url = ./contrib/ntn
+[submodule "contrib/aerospace"]
+	path = contrib/aerospace
+	url = ./contrib/aerospace

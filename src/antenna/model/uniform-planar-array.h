@@ -51,7 +51,25 @@ class UniformPlanarArray : public PhasedArrayModel
      *         of the field pattern and the second element is the vertical
      *         component of the field pattern
      */
+    /**
+     * @brief Antenna polarization mode (linear slant vs circular RHCP/LHCP for NTN).
+     */
+    enum PolarizationMode : uint8_t
+    {
+        LINEAR = 0,        //!< Standard linear polarization (PolSlantAngle / dual +/-90 deg)
+        RHCP = 1,          //!< Right-Hand Circular Polarization
+        LHCP = 2,          //!< Left-Hand Circular Polarization
+        DUAL_CIRCULAR = 3, //!< Dual circular polarization (pol 0 = RHCP, pol 1 = LHCP)
+    };
+
     std::pair<double, double> GetElementFieldPattern(Angles a, uint8_t polIndex = 0) const override;
+
+    std::pair<std::complex<double>, std::complex<double>> GetComplexElementFieldPattern(
+        Angles a,
+        uint8_t polIndex = 0) const override;
+
+    void SetPolarizationMode(PolarizationMode mode);
+    PolarizationMode GetPolarizationMode() const;
 
     /**
      * Returns the location of the antenna element with the specified
@@ -286,6 +304,7 @@ class UniformPlanarArray : public PhasedArrayModel
     uint16_t m_numHPorts{1};                      //!< Number of horizontal ports
     std::vector<double> m_cosPolSlant{1.0, 0.0};  //!< the cosine of polarization slant angle
     std::vector<double> m_sinPolSlant{0.0, -1.0}; //!< the sine polarization slant angle
+    PolarizationMode m_polMode{LINEAR};           //!< Polarization mode (LINEAR/RHCP/LHCP/DUAL)
 };
 
 } /* namespace ns3 */

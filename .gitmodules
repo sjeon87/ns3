@@ -1,0 +1,3 @@
+[submodule "contrib/nr"]
+	path = contrib/nr
+	url = https://github.com/sjeon87/nr

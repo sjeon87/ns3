@@ -136,11 +136,7 @@ double
 GeocentricConstantPositionMobilityModel::DoGetDistanceFrom(
     Ptr<const GeocentricConstantPositionMobilityModel> other) const
 {
-    Vector cartesianCoordA =
-        GeographicPositions::GeographicToCartesianCoordinates(m_position.x,
-                                                              m_position.y,
-                                                              m_position.z,
-                                                              GeographicPositions::SPHERE);
+    Vector cartesianCoordA = this->DoGetGeocentricPosition();
     Vector cartesianCoordB = other->DoGetGeocentricPosition();
 
     double distance = (cartesianCoordA - cartesianCoordB).GetLength();

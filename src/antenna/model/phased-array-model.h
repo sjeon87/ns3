@@ -100,6 +100,19 @@ class PhasedArrayModel : public Object
                                                              uint8_t polIndex = 0) const = 0;
 
     /**
+     * @brief Returns the complex horizontal (phi) and vertical (theta) components of the
+     * antenna element field pattern (supporting circular polarizations RHCP/LHCP as well as
+     * linear slant). Default delegates to GetElementFieldPattern() with zero imaginary part.
+     */
+    virtual std::pair<std::complex<double>, std::complex<double>> GetComplexElementFieldPattern(
+        Angles a,
+        uint8_t polIndex = 0) const
+    {
+        auto [phi, theta] = GetElementFieldPattern(a, polIndex);
+        return {std::complex<double>(phi, 0.0), std::complex<double>(theta, 0.0)};
+    }
+
+    /**
      * @brief Set the vertical number of ports
      * @param nPorts the vertical number of ports
      */

@@ -2255,7 +2255,10 @@ ThreeGppChannelModel::GetThreeGppTable(Ptr<const MobilityModel> aMob,
         }
 
         // Round the elevation angle into a two-digits integer between 10 and 90.
-        int elevAngleQuantized = elevAngle < 10 ? 10 : round(elevAngle / 10) * 10;
+        int elevAngleQuantized =
+            (!std::isfinite(elevAngle) || elevAngle < 10.0)
+                ? 10
+                : std::min(90, static_cast<int>(std::round(elevAngle / 10.0) * 10));
 
         if (m_scenario == "NTN-DenseUrban")
         {
@@ -4895,11 +4898,11 @@ ThreeGppChannelModel::GetNewChannel(Ptr<const ThreeGppChannelParams> channelPara
             for (uint8_t polUa = 0; polUa < numPolU; ++polUa)
             {
                 auto [rxPhi, rxTheta] =
-                    uAntenna->GetElementFieldPattern(Angles(rxAoa, rxZoa), polUa);
+                    uAntenna->GetComplexElementFieldPattern(Angles(rxAoa, rxZoa), polUa);
                 for (uint8_t polSa = 0; polSa < numPolS; ++polSa)
                 {
                     auto [txPhi, txTheta] =
-                        sAntenna->GetElementFieldPattern(Angles(txAod, txZod), polSa);
+                        sAntenna->GetComplexElementFieldPattern(Angles(txAod, txZod), polSa);
                     raysPreComp[polSa][polUa](nIndex, mIndex) =
                         ph0 * rxTheta * txTheta + ph1 * rxTheta * txPhi + ph2 * rxPhi * txTheta +
                         ph3 * rxPhi * txPhi;
@@ -5301,13 +5304,13 @@ ThreeGppChannelModel::GetNewChannel(Ptr<const ThreeGppChannelParams> channelPara
         std::complex<double> txFieldTheta[2]{};
         for (uint8_t p = 0; p < numPolU; ++p)
         {
-            std::tie(rxFieldPhi[p], rxFieldTheta[p]) = uAntenna->GetElementFieldPattern(
+            std::tie(rxFieldPhi[p], rxFieldTheta[p]) = uAntenna->GetComplexElementFieldPattern(
                 Angles(uAngle.GetAzimuth(), uAngle.GetInclination()),
                 p);
         }
         for (uint8_t p = 0; p < numPolS; ++p)
         {
-            std::tie(txFieldPhi[p], txFieldTheta[p]) = sAntenna->GetElementFieldPattern(
+            std::tie(txFieldPhi[p], txFieldTheta[p]) = sAntenna->GetComplexElementFieldPattern(
                 Angles(sAngle.GetAzimuth(), sAngle.GetInclination()),
                 p);
         }

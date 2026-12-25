@@ -59,6 +59,11 @@ class GeocentricEcefMobilityModel : public GeocentricConstantPositionMobilityMod
      */
     ~GeocentricEcefMobilityModel() override = default;
 
+    Ptr<MobilityModel> Copy() const override
+    {
+        return CreateObject<GeocentricEcefMobilityModel>(*this);
+    }
+
   private:
     /**
      * @brief Override to return ECEF coordinates instead of ENU
@@ -68,6 +73,12 @@ class GeocentricEcefMobilityModel : public GeocentricConstantPositionMobilityMod
      * Instead, this returns the same ECEF coordinates as DoGetGeocentricPosition().
      */
     Vector DoGetPosition() const override;
+
+    /**
+     * @brief Override to interpret input position as ECEF coordinates instead of ENU
+     * @param position ECEF coordinates in meters
+     */
+    void DoSetPosition(const Vector& position) override;
 };
 
 } // namespace ns3

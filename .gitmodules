@@ -7,3 +7,6 @@
 [submodule "contrib/nb-iot"]
 	path = contrib/nb-iot
 	url = https://github.com/sjeon87/nb-iot
+[submodule "contrib/aerospace"]
+	path = contrib/aerospace
+	url = https://github.com/sjeon87/aerospace

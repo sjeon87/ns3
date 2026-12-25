@@ -10,6 +10,8 @@
 
 #include "three-gpp-spectrum-propagation-loss-model.h"
 
+#include "ns3/boolean.h"
+
 #include "spectrum-signal-parameters.h"
 #include "three-gpp-channel-model.h"
 
@@ -43,6 +45,7 @@ void
 ThreeGppSpectrumPropagationLossModel::DoDispose()
 {
     m_longTermMap.clear();
+    m_dopplerPhaseMap.clear();
     m_channelModel = nullptr;
 }
 
@@ -60,7 +63,16 @@ ThreeGppSpectrumPropagationLossModel::GetTypeId()
                 StringValue("ns3::ThreeGppChannelModel"),
                 MakePointerAccessor(&ThreeGppSpectrumPropagationLossModel::SetChannelModel,
                                     &ThreeGppSpectrumPropagationLossModel::GetChannelModel),
-                MakePointerChecker<MatrixBasedChannelModel>());
+                MakePointerChecker<MatrixBasedChannelModel>())
+            .AddAttribute(
+                "UseCumulativeDopplerPhase",
+                "If true, integrate Doppler phase incrementally over dt instead of multiplying "
+                "instantaneous velocity by absolute simulation time (prevents phase jumps on "
+                "curved LEO/MEO satellite orbits).",
+                BooleanValue(false),
+                MakeBooleanAccessor(
+                    &ThreeGppSpectrumPropagationLossModel::m_useCumulativeDopplerPhase),
+                MakeBooleanChecker());
     return tid;
 }
 
@@ -253,8 +265,27 @@ ThreeGppSpectrumPropagationLossModel::CalcBeamformingGain(
     // each cluster in to consideration.
     const double slotTime = Simulator::Now().GetSeconds();
     NS_ASSERT_MSG(channelParams->m_frequency > 0, "The channel model must set m_frequency");
+    const double kWave = 2.0 * M_PI * channelParams->m_frequency / 299792458.0;
     const double factor = 2 * M_PI * slotTime * channelParams->m_frequency / 3e8;
     PhasedArrayModel::ComplexVector doppler(numCluster);
+
+    DopplerPhaseState* phaseState = nullptr;
+    double dtSec = 0.0;
+    if (m_useCumulativeDopplerPhase)
+    {
+        const uint64_t linkKey =
+            (static_cast<uint64_t>(channelMatrix->m_nodeIds.first) << 32) ^
+            static_cast<uint64_t>(channelMatrix->m_nodeIds.second) ^
+            (isReverse ? 0x8000000000000000ULL : 0ULL);
+        phaseState = &m_dopplerPhaseMap[linkKey];
+        if (phaseState->phases.size() != numCluster)
+        {
+            phaseState->phases.assign(numCluster, 0.0);
+            phaseState->lastTimeSec = slotTime;
+        }
+        dtSec = std::max(0.0, slotTime - phaseState->lastTimeSec);
+        phaseState->lastTimeSec = slotTime;
+    }
 
     // Make sure that all the structures that are passed to this function
     // are of the correct dimensions before using the operator [].
@@ -266,8 +297,9 @@ ThreeGppSpectrumPropagationLossModel::CalcBeamformingGain(
     NS_ASSERT(numCluster <= channelParams->m_angle[MatrixBasedChannelModel::AOD_INDEX].size());
     NS_ASSERT(numCluster <= longTerm->GetNumPages());
 
-    // check if channelParams structure is generated in direction s-to-u or u-to-s
-    const bool isSameDir = channelParams->m_nodeIds == channelMatrix->m_nodeIds;
+    // check if channelParams structure is generated in the same direction as the current
+    // transmission (sSpeed -> uSpeed), accounting for reverse channel-matrix reuse (isReverse)
+    const bool isSameDir = (channelParams->m_nodeIds == channelMatrix->m_nodeIds) != isReverse;
 
     // if channel params is generated in the same direction in which we
     // generate the channel matrix, angles and zenith of departure and arrival are ok,
@@ -307,13 +339,23 @@ ThreeGppSpectrumPropagationLossModel::CalcBeamformingGain(
         const double D = channelParams->m_D[cIndex];
 
         // cluster angle angle[direction][n], where direction = 0(aoa), 1(zoa).
-        const double tempDoppler =
-            factor *
-            (zoa[cIndex].first * aoa[cIndex].second * uSpeed.x +
-             zoa[cIndex].first * aoa[cIndex].first * uSpeed.y + zoa[cIndex].second * uSpeed.z +
-             (zod[cIndex].first * aod[cIndex].second * sSpeed.x +
-              zod[cIndex].first * aod[cIndex].first * sSpeed.y + zod[cIndex].second * sSpeed.z) +
-             2 * alpha * D);
+        const double radialSpeed =
+            zoa[cIndex].first * aoa[cIndex].second * uSpeed.x +
+            zoa[cIndex].first * aoa[cIndex].first * uSpeed.y + zoa[cIndex].second * uSpeed.z +
+            (zod[cIndex].first * aod[cIndex].second * sSpeed.x +
+             zod[cIndex].first * aod[cIndex].first * sSpeed.y + zod[cIndex].second * sSpeed.z) +
+            2 * alpha * D;
+        double tempDoppler = 0.0;
+        if (phaseState)
+        {
+            phaseState->phases[cIndex] =
+                std::fmod(phaseState->phases[cIndex] + kWave * dtSec * radialSpeed, 2.0 * M_PI);
+            tempDoppler = phaseState->phases[cIndex];
+        }
+        else
+        {
+            tempDoppler = factor * radialSpeed;
+        }
         // std::polar folds cos+sin into one sincos on modern libstdc++.
         doppler[cIndex] = std::polar(1.0, tempDoppler);
     }

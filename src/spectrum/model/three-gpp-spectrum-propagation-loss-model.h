@@ -231,6 +231,14 @@ class ThreeGppSpectrumPropagationLossModel : public PhasedArraySpectrumPropagati
     mutable std::unordered_map<uint64_t, Ptr<const LongTerm>> m_longTermMap;
     //! the model to generate the channel matrix
     Ptr<MatrixBasedChannelModel> m_channelModel;
+    //! Cumulative Doppler phase state per (channelId, cluster) for curved NTN orbits
+    struct DopplerPhaseState
+    {
+        double lastTimeSec{0.0};
+        std::vector<double> phases;
+    };
+    mutable std::unordered_map<uint64_t, DopplerPhaseState> m_dopplerPhaseMap;
+    bool m_useCumulativeDopplerPhase{false}; //!< Integrate phase over dt on curved orbits
 };
 } // namespace ns3
 

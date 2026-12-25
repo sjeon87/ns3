@@ -8,6 +8,7 @@
 
 #include "ns3/boolean.h"
 #include "ns3/double.h"
+#include "ns3/enum.h"
 #include "ns3/log.h"
 #include "ns3/uinteger.h"
 
@@ -95,7 +96,21 @@ UniformPlanarArray::GetTypeId()
                           BooleanValue(false),
                           MakeBooleanAccessor(&UniformPlanarArray::SetDualPol,
                                               &UniformPlanarArray::IsDualPol),
-                          MakeBooleanChecker());
+                          MakeBooleanChecker())
+            .AddAttribute("PolarizationMode",
+                          "Antenna polarization mode (Linear, RHCP, LHCP, DualCircular).",
+                          EnumValue(LINEAR),
+                          MakeEnumAccessor<PolarizationMode>(
+                              &UniformPlanarArray::SetPolarizationMode,
+                              &UniformPlanarArray::GetPolarizationMode),
+                          MakeEnumChecker(LINEAR,
+                                          "Linear",
+                                          RHCP,
+                                          "RHCP",
+                                          LHCP,
+                                          "LHCP",
+                                          DUAL_CIRCULAR,
+                                          "DualCircular"));
     return tid;
 }
 
@@ -167,6 +182,11 @@ UniformPlanarArray::SetPolSlant(double polSlant)
         m_polSlant = polSlant;
         m_cosPolSlant[0] = cos(m_polSlant);
         m_sinPolSlant[0] = sin(m_polSlant);
+        if (m_isDualPolarized)
+        {
+            m_cosPolSlant[1] = cos(m_polSlant - M_PI / 2);
+            m_sinPolSlant[1] = sin(m_polSlant - M_PI / 2);
+        }
         InvalidateChannels();
     }
 }
@@ -257,6 +277,71 @@ UniformPlanarArray::GetElementFieldPattern(Angles a, uint8_t polIndex) const
                  << fieldTheta * fieldTheta + fieldPhi * fieldPhi);
 
     return std::make_pair(fieldPhi, fieldTheta);
+}
+
+void
+UniformPlanarArray::SetPolarizationMode(PolarizationMode mode)
+{
+    if (mode != m_polMode)
+    {
+        m_polMode = mode;
+        if (m_polMode == DUAL_CIRCULAR && !m_isDualPolarized)
+        {
+            SetDualPol(true);
+        }
+        InvalidateChannels();
+    }
+}
+
+UniformPlanarArray::PolarizationMode
+UniformPlanarArray::GetPolarizationMode() const
+{
+    return m_polMode;
+}
+
+std::pair<std::complex<double>, std::complex<double>>
+UniformPlanarArray::GetComplexElementFieldPattern(Angles a, uint8_t polIndex) const
+{
+    if (m_polMode == LINEAR)
+    {
+        auto [phi, theta] = GetElementFieldPattern(a, polIndex);
+        return {std::complex<double>(phi, 0.0), std::complex<double>(theta, 0.0)};
+    }
+
+    NS_ASSERT_MSG(polIndex < GetNumPols(), "Polarization index can be 0 or 1.");
+    const double inclination = a.GetInclination();
+    const double azimuth = a.GetAzimuth();
+    const double cosIncl = cos(inclination);
+    const double sinIncl = sin(inclination);
+    const double cosAzim = cos(azimuth - m_alpha);
+    const double sinAzim = sin(azimuth - m_alpha);
+    const double thetaPrime = std::acos(
+        std::clamp(m_cosBeta * cosIncl + m_sinBeta * cosAzim * sinIncl, -1.0, 1.0));
+    const double phiPrime =
+        std::arg(std::complex<double>(m_cosBeta * sinIncl * cosAzim - m_sinBeta * cosIncl,
+                                      sinAzim * sinIncl));
+    Angles aPrime(phiPrime, thetaPrime);
+
+    const double aPrimeDb = m_antennaElement->GetGainDb(aPrime);
+    const double eMag = std::pow(10.0, aPrimeDb / 20.0) / std::sqrt(2.0);
+    const double psi = std::arg(
+        std::complex<double>(m_cosBeta * sinIncl - m_sinBeta * cosIncl * cosAzim,
+                             m_sinBeta * sinAzim));
+
+    // RHCP: F' = (E/sqrt(2)) * (theta' + j*phi'), LHCP: F' = (E/sqrt(2)) * (theta' - j*phi')
+    // Under 3GPP TR 38.901 Eq. (7.5-29) LOS matrix diag(1, -1):
+    //   RHCP<->RHCP = 0 dB, LHCP<->LHCP = 0 dB, RHCP<->LHCP = inf isolation,
+    //   RHCP/LHCP <-> any linear slant = -3.0103 dB mismatch.
+    const bool isRhcp = (m_polMode == RHCP) || (m_polMode == DUAL_CIRCULAR && polIndex == 0);
+    const double sign = isRhcp ? 1.0 : -1.0;
+    const std::complex<double> fThetaPrime(eMag, 0.0);
+    const std::complex<double> fPhiPrime(0.0, sign * eMag);
+
+    const double cPsi = std::cos(psi);
+    const double sPsi = std::sin(psi);
+    const std::complex<double> fTheta = cPsi * fThetaPrime - sPsi * fPhiPrime;
+    const std::complex<double> fPhi = sPsi * fThetaPrime + cPsi * fPhiPrime;
+    return {fPhi, fTheta};
 }
 
 Vector

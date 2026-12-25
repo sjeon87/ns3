@@ -59,7 +59,13 @@ LeoCircularOrbitMobilityModel::GetTypeId()
                           "Determines how frequently the mobility model notifies course changes.",
                           TimeValue(Seconds(1)),
                           MakeTimeAccessor(&LeoCircularOrbitMobilityModel::m_resolutionTimeStep),
-                          MakeTimeChecker());
+                          MakeTimeChecker())
+            .AddAttribute("EarthRotationPeriod",
+                          "Earth rotation period for ECEF ascending-node drift (default 86400 s; "
+                          "set to 86164.0905 s sidereal day for accurate GEO/NTN dynamics).",
+                          TimeValue(Days(1)),
+                          MakeTimeAccessor(&LeoCircularOrbitMobilityModel::m_earthRotationPeriod),
+                          MakeTimeChecker(Seconds(1)));
     return tid;
 }
 
@@ -113,7 +119,7 @@ LeoCircularOrbitMobilityModel::DoGetVelocity() const
     // Time derivative of CalcPosition(): the motion along the orbit, plus the
     // westward drift that CalcLongitude() gives the orbital plane in ECEF
     Vector3D orbital = GetAngularVelocity() * CrossProduct(PlaneNorm(t), pos);
-    double earthRotationRate = 2 * M_PI / Days(1).GetSeconds();
+    double earthRotationRate = 2 * M_PI / m_earthRotationPeriod.GetSeconds();
     Vector3D planeDrift = -earthRotationRate * CrossProduct(Vector3D(0, 0, 1), pos);
     return orbital + planeDrift;
 }
@@ -144,7 +150,7 @@ LeoCircularOrbitMobilityModel::RotatePlane(double theta, const Vector3D& v, Time
 double
 LeoCircularOrbitMobilityModel::CalcLongitude(Time t) const
 {
-    return m_longitude - (t * 2 * M_PI / Days(1)).GetDouble();
+    return m_longitude - (t * 2 * M_PI / m_earthRotationPeriod).GetDouble();
 }
 
 double
@@ -228,6 +234,13 @@ LeoCircularOrbitMobilityModel::DoGetGeocentricPosition() const
 {
     // This model uses ECEF coordinates, which is consistent with GeocentricEcefMobilityModel.
     return CalcPosition(Simulator::Now());
+}
+
+Vector
+LeoCircularOrbitMobilityModel::DoGetGeographicPosition() const
+{
+    return GeographicPositions::CartesianToGeographicCoordinates(DoGetGeocentricPosition(),
+                                                                 GeographicPositions::SPHERE);
 }
 
 Vector

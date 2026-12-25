@@ -158,9 +158,9 @@ items:
   test_suites:
   - nr-ntn-timing-sync-test
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 0f205cb83f174f6355834ae4531986f6466ffded
+  audit_status: approved
 - id: nr-m0-03
   milestone: M0
   severity: P0
@@ -178,9 +178,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-payload-architecture
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 12faaa1b3dd79b0a93137b988f11257f9087596f
+  audit_status: approved
 - id: nr-m0-04
   milestone: M0
   severity: P0
@@ -200,9 +200,9 @@ items:
   - nr-ntn-phase2
   - nr-ntn-payload-architecture
   depends_on: []
-  status: open
+  status: needs_human
   commit: null
-  audit_status: pending
+  audit_status: rejected
 - id: nr-m0-05
   milestone: M0
   severity: P0
@@ -324,9 +324,9 @@ items:
   - nb-iot-harq-and-energy
   - nb-iot-system
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 70b67209420a6470748f01d2d16d191b409f2c4e
+  audit_status: approved
 - id: nbiot-m0-03
   milestone: M0
   severity: P0
@@ -346,9 +346,9 @@ items:
   - nb-iot-tables-and-error
   - nb-iot-system
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 189b33153405f3ba2535a0529aa28ec50e44f64e
+  audit_status: approved
 - id: nbiot-m0-04
   milestone: M0
   severity: P0
@@ -366,9 +366,9 @@ items:
   - nb-iot-tables-and-error
   - nb-iot-system
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: a1c8e276259ad4be4043acac6f8876f4150157bc
+  audit_status: approved
 - id: nbiot-m0-05
   milestone: M0
   severity: P0
@@ -491,9 +491,9 @@ items:
   test_suites:
   - emtc
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: f953647bff3eee437b0ac17b83543962987781d9
+  audit_status: approved
 - id: emtc-m0-03
   milestone: M0
   severity: P0
@@ -512,9 +512,9 @@ items:
   - emtc
   - emtc-ntn
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 344e565187fee27f69067b56548ccc5383368c7f
+  audit_status: approved
 - id: emtc-m0-04
   milestone: M0
   severity: P0
@@ -532,9 +532,9 @@ items:
   test_suites:
   - emtc
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: e66f5a9f33051880cae0bb3c818d6aaa95b9fe53
+  audit_status: approved
 - id: emtc-m0-05
   milestone: M0
   severity: P0

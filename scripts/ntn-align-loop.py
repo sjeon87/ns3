@@ -742,17 +742,30 @@ async def run_full_module_audit(repo: str, milestone: str, round_idx: int, ledge
     sev_target, scope_desc = MILESTONE_SEVERITY_SCOPE.get(milestone, ("P0", "3GPP specification defects"))
     sub_path = (ROOT / ledger["repos"][repo]["path"]).resolve()
     suites = ", ".join(ledger["repos"][repo].get("baseline_suites", []))
+    later_items = [
+        f"- [{it.get('milestone')}/{it.get('severity')}] {it['id']}: {it['title']}"
+        for it in ledger.get("items", [])
+        if it.get("repo") == repo and it.get("milestone") != milestone and it.get("status") != "verified"
+    ]
+    later_block = (
+        "\nAlready-tracked later-milestone items (DO NOT re-report these in this milestone):\n"
+        + "\n".join(later_items)
+        + "\n"
+        if later_items
+        else ""
+    )
 
     async def _audit(scope) -> dict:
         prompt = (
             f"FULL MODULE ADVERSARIAL 3GPP RE-AUDIT for `{repo}` — Milestone {milestone} (clean-check pass {round_idx}/{REQUIRED_CLEAN_AUDITS}).\n"
             f"Module directory (READ ONLY): {sub_path}\n"
             f"Baseline test suites: {suites}\n"
-            f"Target severity & scope: {sev_target} — {scope_desc}.\n\n"
+            f"Target severity & scope: {sev_target} — {scope_desc}.\n"
+            f"{later_block}\n"
             "INSTRUCTIONS:\n"
             "1. Independently audit the module's `model/`, `helper/`, and `test/` against 3GPP standards for this milestone's scope.\n"
             "2. Do NOT modify any files and NEVER run `lldb` or `gdb`.\n"
-            "3. Only report GENUINE, concrete, reproducible code defects matching this milestone's scope (NOT wishlist features belonging to later milestones).\n"
+            f"3. Only report GENUINE, concrete, reproducible UNTRACKED {sev_target} code defects (result-distorting or protocol-breaking bugs, or regressions in verified {milestone} fixes). Do NOT report items already tracked in later milestones above or lower-severity P1/P2 enhancements.\n"
             "4. If zero concrete defects remain at this milestone's scope, set `clean: true` and `new_defects: []`.\n"
             "5. Return the structured JSON result via finish."
         )
@@ -929,6 +942,8 @@ for milestone in MILESTONES:
             lambda r: run_full_module_audit(r, milestone, clean_streak + 1, ledger),
         )
 
+        sev_rank = {"P0": 0, "P1": 1, "P2": 2}
+        ms_max_rank = sev_rank.get(MILESTONE_SEVERITY_SCOPE.get(milestone, ("P0", ""))[0], 0)
         new_added: list[str] = []
         audit_failed = False
         for ar in audit_results:
@@ -937,6 +952,9 @@ for milestone in MILESTONES:
                 log(f"[{milestone}] Full audit errored on {ar['repo']}: {ar.get('summary')}")
                 continue
             for idx, defect in enumerate(ar.get("new_defects") or [], start=1):
+                if sev_rank.get(defect.get("severity", "P2"), 2) > ms_max_rank:
+                    log(f"[{milestone}] Skipping out-of-scope {defect.get('severity')} finding on {ar['repo']}: {defect.get('title')}")
+                    continue
                 clean_slug = re.sub(r"[^a-z0-9-]+", "-", defect["slug"].lower()).strip("-")[:24] or f"d{idx}"
                 new_id = f"{ar['repo'].replace('-', '')}-{milestone.lower()}-audit-{cycle}-{clean_slug}"
                 new_item = {

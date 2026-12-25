@@ -99,6 +99,8 @@ INCLUDE_NEEDS_HUMAN = bool(cfg_args.get("include_needs_human", False))
 DRY_RUN = bool(cfg_args.get("dry_run", False))
 
 LEDGER_LOCK = asyncio.Lock()
+ISSUE_CACHE_LOCK = asyncio.Lock()
+ISSUE_BODY_CACHE: dict[str, str] = {}
 REPO_LOCKS: dict[str, asyncio.Lock] = {}
 
 MILESTONE_SEVERITY_SCOPE = {
@@ -238,6 +240,31 @@ async def update_ledger_item(item_id: str, updates: dict) -> None:
 async def append_ledger_item(item_obj: dict) -> dict:
     async with LEDGER_LOCK:
         return await run_gate(["ledger-append", "--item-json", json.dumps(item_obj)], ROOT, timeout=60)
+
+
+async def fetch_issue_item_details(item: dict) -> str:
+    issue_ref = str(item.get("issue") or "")
+    item_num = item.get("issue_item")
+    if "#" not in issue_ref or item_num is None:
+        return ""
+    gh_repo, issue_num = issue_ref.split("#", 1)
+    async with ISSUE_CACHE_LOCK:
+        if issue_ref not in ISSUE_BODY_CACHE:
+            rc, body, _ = await run_shell(
+                ["gh", "issue", "view", issue_num, "--repo", gh_repo, "--json", "body", "--jq", ".body"],
+                ROOT,
+                timeout=30,
+            )
+            ISSUE_BODY_CACHE[issue_ref] = body if rc == 0 else ""
+        body = ISSUE_BODY_CACHE[issue_ref]
+    if not body:
+        return ""
+    pat = re.compile(
+        rf"(^- \[[ xX]\] \*\*{re.escape(str(item_num))}\..*?)(?=\n- \[[ xX]\] \*\*|\n## |\n---|\Z)",
+        re.MULTILINE | re.DOTALL,
+    )
+    m = pat.search(body)
+    return m.group(1).strip() if m else ""
 
 
 async def gh_mark_item_verified(item: dict, result: dict) -> None:
@@ -404,8 +431,16 @@ async def run_atomic_item(item: dict, ledger: dict) -> dict:
     item_id = item["id"]
     repo = item["repo"]
     primary_suite = (item.get("test_suites") or ledger["repos"][repo]["baseline_suites"] or ["core"])[0]
+    baseline_suites_str = ", ".join(ledger["repos"][repo].get("baseline_suites", []))
     spec_refs_str = ", ".join(item.get("spec_refs", []))
     files_str = ", ".join(item.get("files", []))
+    issue_details = await fetch_issue_item_details(item)
+    issue_details_block = f"\nDetailed Issue Specification (cover ALL sub-items):\n{issue_details}\n" if issue_details else ""
+    nr_standalone_note = (
+        "\n   IMPORTANT (NR standalone matrix): Any changes must compile and pass both WITH `aerospace` AND WITHOUT `aerospace` (standalone NR build)."
+        if repo == "nr"
+        else ""
+    )
 
     log(f"[{item_id}] Starting atomic loop ({repo} / {item['issue']} #{item.get('issue_item')})")
     await update_ledger_item(item_id, {"status": "in_progress"})
@@ -449,21 +484,25 @@ async def run_atomic_item(item: dict, ledger: dict) -> dict:
                 f"Target submodule path: {sub_wt} (branch {branch_name}).\n"
                 f"Issue: {item['issue']} item #{item.get('issue_item')}: {item['title']}\n"
                 f"3GPP References: {spec_refs_str}\n"
-                f"Affected production files (READ ONLY for you): {files_str}\n\n"
+                f"Affected production files (READ ONLY for you): {files_str}\n"
+                f"Repo baseline test suites: {baseline_suites_str}\n"
+                f"{issue_details_block}\n"
                 "STRICT RULES:\n"
                 "1. You may ONLY create or edit files under `test/` inside the target submodule.\n"
                 "2. DO NOT edit any file under `model/`, `helper/`, or `CMakeLists.txt` (except adding a new test file to TEST_SOURCES if required).\n"
                 "3. Follow ns-3 AGENTS.md style: ASCII-only in comments/Doxygen, Javadoc /** ... */ with @ tags.\n"
-                "4. Read the affected production files first to confirm the exact bug, then write a concise, deterministic test in `test/` reproducing the 3GPP violation.\n"
-                "   Prefer adding a focused TestCase to the existing test suite so no CMakeLists.txt edit is needed.\n"
-                "   Ensure your test cleans up ns-3 objects (`Dispose()` / `Simulator::Destroy()`) via RAII before stack mocks go out of scope so assertion failures exit cleanly without SIGSEGV.\n"
+                "4. Read the affected production files first to confirm ALL sub-bugs listed in the Detailed Issue Specification, then write concise, deterministic tests in `test/` covering EVERY sub-bug.\n"
+                "   Prefer adding focused TestCase(s) to the existing test suite so no CMakeLists.txt edit is needed.\n"
+                "   Also inspect ALL existing tests in the repo's baseline suites: if an existing test explicitly asserts the OLD buggy behavior that directly contradicts this 3GPP fix (e.g., old signed offset, wideband RSRP, wrong HARQ count, removed non-standard enum/backdoor), update ONLY those directly contradictory assertions in your Red commit so the test suite as a whole represents the true 3GPP specification (NEVER weaken unrelated assertions, and document every updated legacy assertion in `summary` for the Auditor).\n"
+                "   Ensure your test cleans up ns-3 objects (`Dispose()` / `Simulator::Destroy()`) via RAII before stack mocks go out of scope so assertion failures exit cleanly without SIGSEGV."
+                f"{nr_standalone_note}\n"
                 f"5. Verify TDD Red by running:\n"
                 f"   python3 {GATE_SCRIPT} --workdir {wt_dir} red-verify --repo {repo} --suite {primary_suite}\n"
                 "   It MUST return pass=true (build succeeds AND target test fails cleanly with exit code 1, NOT SIGSEGV).\n"
-                "   If running `./ns3` directly, set `CCACHE_TEMPDIR=/tmp/ns3-ccache-tmp CCACHE_READONLY=1`.\n"
+                "   If running `./ns3` directly, set `CCACHE_NOHASHDIR=1 CCACHE_BASEDIR=/` (and `CCACHE_TEMPDIR=/tmp/ns3-ccache-tmp CCACHE_READONLY=1` if ccache dir is read-only).\n"
                 "6. NEVER run `lldb` or `gdb` (hangs indefinitely in macOS sandbox); diagnose failures with `test-runner --suite=... --verbose` or `NS_LOG`.\n"
                 f"7. Commit your test in {sub_wt} on branch {branch_name} (present-tense imperative, <=72 chars, no body). NEVER push to main.\n"
-                "8. Return the JSON result via finish."
+                f"8. Return the JSON result via finish (set `suite` to the exact ns-3 test suite name, e.g. `{primary_suite}`)."
             )
             red_res = await agent(red_prompt, schema=RED_SCHEMA, role=f"Red {item_id}")
             if red_res["status"] != "ready":
@@ -503,12 +542,14 @@ async def run_atomic_item(item: dict, ledger: dict) -> dict:
             f"Target submodule path: {sub_wt} (branch {branch_name}).\n"
             f"Issue: {item['issue']} item #{item.get('issue_item')}: {item['title']}\n"
             f"3GPP References: {spec_refs_str}\n"
-            f"Target production files: {files_str}\n\n"
+            f"Target production files: {files_str}\n"
+            f"{issue_details_block}\n"
             "STRICT RULES:\n"
             "1. NEVER modify, weaken, or delete ANY file under `test/` (enforced by Immutable Test Lock).\n"
-            "2. Fix the root cause faithfully per 3GPP specifications. No hardcoding, shortcuts, or oracle bypasses.\n"
+            "2. Fix ALL sub-bugs listed in the Detailed Issue Specification faithfully per 3GPP standards. No hardcoding, shortcuts, or oracle bypasses."
+            f"{nr_standalone_note}\n"
             "3. Follow ns-3 AGENTS.md: ASCII-only in comments/Doxygen, Javadoc /** ... */ with @ tags.\n"
-            f"4. Build and test using `python3 {GATE_SCRIPT} --workdir {wt_dir} module-gate --repo {repo}` (or set `CCACHE_TEMPDIR=/tmp/ns3-ccache-tmp CCACHE_READONLY=1` if running `./ns3` directly).\n"
+            f"4. Build and test using `python3 {GATE_SCRIPT} --workdir {wt_dir} module-gate --repo {repo}` (or set `CCACHE_NOHASHDIR=1 CCACHE_BASEDIR=/` if running `./ns3` directly).\n"
             "5. NEVER run `lldb` or `gdb` (hangs indefinitely in macOS sandbox); use `test-runner --suite=... --verbose` or `NS_LOG`.\n"
             "6. Commit your production fix on the current agent branch (present-tense imperative, <=72 chars, no body).\n"
             "7. NEVER checkout or push to `main`."
@@ -584,13 +625,15 @@ async def run_atomic_item(item: dict, ledger: dict) -> dict:
                     f"ADVERSARIAL 3GPP AUDIT for {item_id} (round {audit_round}/{MAX_AUDIT_RETRIES}).\n"
                     f"Submodule: {sub_wt} | Branch: {branch_name}\n"
                     f"Issue: {item['issue']} item #{item.get('issue_item')}: {item['title']}\n"
-                    f"3GPP References: {spec_refs_str}\n\n"
+                    f"3GPP References: {spec_refs_str}\n"
+                    f"{issue_details_block}\n"
                     "Inspect the Red test diff and Green production diff below (and inspect source files in the worktree as needed).\n"
                     "The Deterministic Gate has ALREADY built and passed all test suites; if you inspect test output, run `./build/utils/ns3-dev-test-runner-default --suite=<suite> --verbose` directly (do NOT run `./test.py` without `-n`).\n"
                     "NEVER run `lldb` or `gdb` (hangs in macOS sandbox). Do not modify files.\n"
                     "Reject if you detect ANY of:\n"
                     "- Reward hacking, test-case hardcoding, magic-number bypass, or live oracle shortcut\n"
-                    "- Incomplete fix leaving dead attributes or broken edge cases vs the cited 3GPP clause\n"
+                    "- Weakening unrelated existing test assertions in the Red test diff (only updates directly replacing contradicted buggy-behavior assertions per 3GPP are acceptable)\n"
+                    "- Incomplete fix missing any sub-item in the Detailed Issue Specification, leaving dead attributes, or broken edge cases vs the cited 3GPP clause\n"
                     "- Violations of ns-3 AGENTS.md (non-ASCII symbols in comments/Doxygen, broken build modularity)\n\n"
                     f"--- RED TEST DIFF (vs {base_branch}) ---\n{test_diff[:12000]}\n\n"
                     f"--- GREEN PRODUCTION DIFF (vs red_sha) ---\n{diff_text[:20000]}\n\n"

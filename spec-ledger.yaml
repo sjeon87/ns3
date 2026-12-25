@@ -279,9 +279,9 @@ items:
   test_suites:
   - nr-ntn-cho-group-ho
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: b484f2e5ceaf691c52faac95255c2bbed8888417
+  audit_status: approved
 - id: nbiot-m0-01
   milestone: M0
   severity: P0

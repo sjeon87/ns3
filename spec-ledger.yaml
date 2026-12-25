@@ -1,5 +1,5 @@
 version: 1
-updated_at: '2026-12-25'
+updated_at: '2026-12-26'
 convergence_policy:
   max_gate_retries: 3
   max_audit_retries: 2
@@ -238,9 +238,9 @@ items:
   test_suites:
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 72a78887952830885a195a8bb91a1a8a8d3b508e
+  audit_status: approved
 - id: nr-m0-07
   milestone: M0
   severity: P0
@@ -256,9 +256,9 @@ items:
   test_suites:
   - nr-ntn-f1-split
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: e5415cabaffe7800a3f5a8d6a483898743069184
+  audit_status: approved
 - id: nr-m0-08
   milestone: M0
   severity: P0
@@ -279,9 +279,9 @@ items:
   test_suites:
   - nr-ntn-cho-group-ho
   depends_on: []
-  status: open
+  status: needs_human
   commit: null
-  audit_status: pending
+  audit_status: rejected
 - id: nbiot-m0-01
   milestone: M0
   severity: P0
@@ -623,9 +623,9 @@ items:
   test_suites:
   - emtc-ntn
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: d966635f22e18d31a3b46cb3b6bb820534ba4c3b
+  audit_status: approved
 - id: emtc-m0-09
   milestone: M0
   severity: P0
@@ -645,9 +645,9 @@ items:
   test_suites:
   - emtc-ntn
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 1381ac7863b9d6fd5c575af4caf9e5cc5cea440a
+  audit_status: approved
 - id: emtc-m0-10
   milestone: M0
   severity: P0
@@ -667,9 +667,9 @@ items:
   test_suites:
   - emtc
   depends_on: []
-  status: open
+  status: needs_human
   commit: null
-  audit_status: pending
+  audit_status: rejected
 - id: nr-m1-01
   milestone: M1
   severity: P1

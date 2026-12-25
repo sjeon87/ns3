@@ -218,9 +218,9 @@ items:
   test_suites:
   - nr-ntn-phase2
   depends_on: []
-  status: open
+  status: needs_human
   commit: null
-  audit_status: pending
+  audit_status: rejected
 - id: nr-m0-06
   milestone: M0
   severity: P0
@@ -238,9 +238,9 @@ items:
   test_suites:
   - nr-ntn-phase2
   depends_on: []
-  status: open
+  status: needs_human
   commit: null
-  audit_status: pending
+  audit_status: rejected
 - id: nr-m0-07
   milestone: M0
   severity: P0
@@ -387,9 +387,9 @@ items:
   - nb-iot-ntn-model
   - nb-iot-system
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: f19e3ab41ab184af82d2ba8dd13d314f3129698d
+  audit_status: approved
 - id: nbiot-m0-06
   milestone: M0
   severity: P0
@@ -408,9 +408,9 @@ items:
   - nb-iot-ntn-model
   - nb-iot-system
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: e59d476d26724af229f91a85e588491145f1cae7
+  audit_status: approved
 - id: nbiot-m0-07
   milestone: M0
   severity: P0
@@ -428,9 +428,9 @@ items:
   test_suites:
   - nb-iot-system
   depends_on: []
-  status: open
+  status: needs_human
   commit: null
-  audit_status: pending
+  audit_status: rejected
 - id: nbiot-m0-08
   milestone: M0
   severity: P0
@@ -552,9 +552,9 @@ items:
   test_suites:
   - emtc
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: fb203169ee252972c20dd0dc8424f788b380da2a
+  audit_status: approved
 - id: emtc-m0-06
   milestone: M0
   severity: P0
@@ -575,9 +575,9 @@ items:
   - emtc
   - emtc-ntn
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 091b753666d0b1d7afcb4a44adef737df117c4df
+  audit_status: approved
 - id: emtc-m0-07
   milestone: M0
   severity: P0
@@ -599,9 +599,9 @@ items:
   - emtc
   - emtc-ntn
   depends_on: []
-  status: open
+  status: needs_human
   commit: null
-  audit_status: pending
+  audit_status: rejected
 - id: emtc-m0-08
   milestone: M0
   severity: P0

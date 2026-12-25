@@ -405,6 +405,270 @@ def cmd_ledger_update(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+def cmd_ledger_append(args: argparse.Namespace) -> dict[str, Any]:
+    ledger_path = Path(args.ledger)
+    ledger = load_ledger(ledger_path)
+    raw = Path(args.item_file).read_text(encoding="utf-8") if args.item_file else args.item_json
+    if not raw:
+        return {"command": "ledger-append", "pass": False, "error": "Provide --item-json or --item-file"}
+    item = json.loads(raw)
+    required = ["id", "milestone", "severity", "layer", "repo", "issue", "title", "spec_refs", "files", "test_suites"]
+    missing = [k for k in required if k not in item]
+    if missing:
+        return {"command": "ledger-append", "pass": False, "error": f"Missing required keys: {missing}"}
+    items = ledger.setdefault("items", [])
+    if any(it.get("id") == item["id"] for it in items):
+        return {
+            "command": "ledger-append",
+            "timestamp": now_iso(),
+            "pass": True,
+            "item_id": item["id"],
+            "already_exists": True,
+        }
+    normalized = {
+        "id": str(item["id"]),
+        "milestone": str(item["milestone"]),
+        "severity": str(item["severity"]),
+        "layer": int(item["layer"]),
+        "repo": str(item["repo"]),
+        "issue": str(item["issue"]),
+        "issue_item": item.get("issue_item"),
+        "title": str(item["title"]),
+        "spec_refs": list(item["spec_refs"]),
+        "files": list(item["files"]),
+        "test_suites": list(item["test_suites"]),
+        "depends_on": list(item.get("depends_on") or []),
+        "status": "open",
+        "commit": None,
+        "audit_status": "pending",
+    }
+    items.append(normalized)
+    ledger["updated_at"] = dt.datetime.now().strftime("%Y-%m-%d")
+    ledger_path.write_text(yaml.safe_dump(ledger, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return {
+        "command": "ledger-append",
+        "timestamp": now_iso(),
+        "pass": True,
+        "item_id": normalized["id"],
+        "already_exists": False,
+    }
+
+
+def cmd_promote_submodule(args: argparse.Namespace) -> dict[str, Any]:
+    workdir = Path(args.workdir).resolve()
+    ledger = load_ledger(Path(args.ledger))
+    if args.repo == "ns3":
+        return {"command": "promote-submodule", "pass": False, "error": "Use sync-root for ns3 root"}
+    tdir = repo_dir(workdir, ledger, args.repo)
+    target_branch = ledger["repos"][args.repo].get("integration_branch", "develop")
+    if target_branch == "main":
+        return {"command": "promote-submodule", "pass": False, "error": "Refusing to promote directly to main"}
+
+    # Verify agent branch exists and is ahead of target_branch
+    rc_ref, branch_sha, _ = git(["rev-parse", "--verify", f"refs/heads/{args.branch}"], tdir)
+    if rc_ref != 0:
+        return {"command": "promote-submodule", "pass": False, "error": f"Branch not found: {args.branch}"}
+    _, ahead_out, _ = git(["rev-list", "--count", f"{target_branch}..{args.branch}"], tdir)
+    ahead_count = int(ahead_out) if ahead_out.isdigit() else 0
+    if ahead_count == 0:
+        return {
+            "command": "promote-submodule",
+            "pass": False,
+            "error": f"Branch {args.branch} has 0 commits ahead of {target_branch}",
+        }
+
+    # Verify clean working tree and switch to target_branch (develop)
+    _, dirty_out, _ = git(["status", "--porcelain"], tdir)
+    if dirty_out:
+        return {"command": "promote-submodule", "pass": False, "error": f"Submodule {args.repo} working tree is dirty"}
+    rc_co, _, err_co = git(["checkout", target_branch], tdir)
+    if rc_co != 0:
+        return {"command": "promote-submodule", "pass": False, "error": f"Failed checkout {target_branch}: {err_co}"}
+
+    msg = args.message or f"{args.repo}: Merge {args.branch}"
+    if len(msg) > 72:
+        msg = msg[:72]
+    rc_m, m_out, m_err = git(["merge", "--no-ff", args.branch, "-m", msg], tdir)
+    if rc_m != 0:
+        git(["merge", "--abort"], tdir)
+        return {
+            "command": "promote-submodule",
+            "repo": args.repo,
+            "branch": args.branch,
+            "pass": False,
+            "error": f"Merge conflict into {target_branch} (aborted cleanly): {m_err or m_out}",
+        }
+
+    _, merge_sha, _ = git(["rev-parse", "HEAD"], tdir)
+    pushed = False
+    if args.push:
+        rc_p, _, err_p = git(["push", "origin", target_branch], tdir)
+        if rc_p != 0:
+            return {
+                "command": "promote-submodule",
+                "repo": args.repo,
+                "branch": args.branch,
+                "merge_sha": merge_sha,
+                "pushed": False,
+                "pass": False,
+                "error": f"Merged locally ({merge_sha[:10]}) but push failed: {err_p}",
+            }
+        pushed = True
+
+    deleted_branch = False
+    if args.delete_branch and (pushed or not args.push):
+        rc_d, _, _ = git(["branch", "-d", args.branch], tdir)
+        deleted_branch = rc_d == 0
+
+    return {
+        "command": "promote-submodule",
+        "timestamp": now_iso(),
+        "repo": args.repo,
+        "branch": args.branch,
+        "branch_sha": branch_sha,
+        "target_branch": target_branch,
+        "merge_sha": merge_sha,
+        "pushed": pushed,
+        "deleted_branch": deleted_branch,
+        "pass": True,
+    }
+
+
+def cmd_sync_root(args: argparse.Namespace) -> dict[str, Any]:
+    workdir = Path(args.workdir).resolve()
+    ledger_path = Path(args.ledger).resolve()
+    ledger = load_ledger(ledger_path)
+
+    _, root_branch, _ = git(["rev-parse", "--abbrev-ref", "HEAD"], workdir)
+    if root_branch != "develop":
+        return {
+            "command": "sync-root",
+            "pass": False,
+            "error": f"Root must be on 'develop' (currently '{root_branch}'); refusing to sync on main/other branch",
+        }
+
+    # 1. Verify submodules are clean, on develop, and pushed (when --push is requested)
+    ls_ns = argparse.Namespace(
+        workdir=str(workdir),
+        ledger=str(ledger_path),
+        allow_main=False,
+        allow_dirty=True,  # root itself has pending submodule pointer / ledger updates
+        allow_agent_branch=False,
+        skip_remote_check=not args.push,
+        strict_root_sync=False,
+    )
+    lockstep = cmd_submodule_lockstep(ls_ns)
+    # Enforce clean submodules even though root itself is allowed dirty
+    sub_dirty = [
+        name for name, info in lockstep.get("repos", {}).items() if name != "ns3" and info.get("dirty")
+    ]
+    if not lockstep["pass"] or sub_dirty:
+        return {
+            "command": "sync-root",
+            "timestamp": now_iso(),
+            "pass": False,
+            "stage": "submodule-lockstep",
+            "dirty_submodules": sub_dirty,
+            "lockstep": lockstep,
+        }
+
+    # 2. Run Layer 3 integration gate BEFORE advancing root develop
+    ig_ns = argparse.Namespace(
+        workdir=str(workdir),
+        ledger=str(ledger_path),
+        skip_lockstep=True,
+        allow_dirty=True,
+        allow_agent_branch=False,
+        skip_remote_check=not args.push,
+        strict_root_sync=False,
+        skip_build=args.skip_build,
+        reconfigure=False,
+        build_targets=args.build_targets,
+        with_nr_standalone=args.with_nr_standalone,
+        write_manifest=args.write_manifest,
+        timeout=args.timeout,
+    )
+    ig = cmd_integration_gate(ig_ns)
+    if not ig["pass"]:
+        return {
+            "command": "sync-root",
+            "timestamp": now_iso(),
+            "pass": False,
+            "stage": "integration-gate",
+            "integration_gate": ig,
+        }
+
+    # 3. Stage updated submodule pointers + ledger (+ manifest if written)
+    stage_paths = [
+        cfg["path"] for name, cfg in ledger["repos"].items() if name != "ns3"
+    ]
+    if (workdir / "spec-ledger.yaml").is_file():
+        stage_paths.append("spec-ledger.yaml")
+    if args.write_manifest:
+        mpath = Path(args.write_manifest)
+        rel_m = mpath.relative_to(workdir).as_posix() if mpath.is_absolute() else args.write_manifest
+        if (workdir / rel_m).is_file():
+            stage_paths.append(rel_m)
+
+    git(["add", *stage_paths], workdir)
+    rc_diff, _, _ = git(["diff", "--cached", "--quiet"], workdir)
+    committed = False
+    if rc_diff != 0:
+        msg = args.message or "contrib: Sync verified submodule pointers and spec ledger"
+        if len(msg) > 72:
+            msg = msg[:72]
+        rc_c, _, err_c = git(["commit", "-m", msg], workdir)
+        if rc_c != 0:
+            return {"command": "sync-root", "pass": False, "stage": "commit", "error": err_c}
+        committed = True
+
+    _, root_sha, _ = git(["rev-parse", "HEAD"], workdir)
+
+    # 4. Optional milestone tagging (submodules first, then root)
+    tags_created: dict[str, str] = {}
+    if args.sub_tag:
+        for name, cfg in ledger["repos"].items():
+            if name == "ns3":
+                continue
+            sdir = workdir / cfg["path"]
+            rc_t, _, _ = git(["tag", "-a", args.sub_tag, "-m", f"{name}: Milestone {args.sub_tag}"], sdir)
+            if rc_t == 0:
+                tags_created[name] = args.sub_tag
+                if args.push:
+                    git(["push", "origin", args.sub_tag], sdir)
+    if args.tag:
+        rc_rt, _, _ = git(["tag", "-a", args.tag, "-m", f"ns3: Verified milestone {args.tag}"], workdir)
+        if rc_rt == 0:
+            tags_created["ns3"] = args.tag
+
+    pushed = False
+    if args.push:
+        rc_p, _, err_p = git(["push", "origin", "develop"], workdir)
+        if rc_p != 0:
+            return {
+                "command": "sync-root",
+                "pass": False,
+                "stage": "push",
+                "root_sha": root_sha,
+                "error": err_p,
+            }
+        if args.tag and "ns3" in tags_created:
+            git(["push", "origin", args.tag], workdir)
+        pushed = True
+
+    return {
+        "command": "sync-root",
+        "timestamp": now_iso(),
+        "pass": True,
+        "committed": committed,
+        "root_sha": root_sha,
+        "pushed": pushed,
+        "tags_created": tags_created,
+        "tests_passed": ig["checks"]["tests"]["passed"],
+        "tests_total": ig["checks"]["tests"]["total"],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Subcommand: submodule-lockstep
 # ---------------------------------------------------------------------------
@@ -990,6 +1254,28 @@ def build_parser() -> argparse.ArgumentParser:
     p_lu.add_argument("--commit", default=None)
     p_lu.add_argument("--audit-status", choices=["pending", "approved", "rejected"], default=None)
 
+    p_la = sub.add_parser("ledger-append", help="Append a newly discovered defect item to spec-ledger.yaml")
+    p_la.add_argument("--item-json", default=None)
+    p_la.add_argument("--item-file", default=None)
+
+    p_ps = sub.add_parser("promote-submodule", help="Merge verified agent/* branch into submodule develop (--no-ff)")
+    p_ps.add_argument("--repo", required=True)
+    p_ps.add_argument("--branch", required=True)
+    p_ps.add_argument("--message", default=None)
+    p_ps.add_argument("--push", action="store_true")
+    p_ps.add_argument("--delete-branch", action="store_true")
+
+    p_sr = sub.add_parser("sync-root", help="Run Layer 3 gate and sync root develop submodule pointers")
+    p_sr.add_argument("--message", default=None)
+    p_sr.add_argument("--push", action="store_true")
+    p_sr.add_argument("--tag", default=None, help="Optional annotated tag for root ns3 (e.g. ns3-ntn-v0.1.0-m0)")
+    p_sr.add_argument("--sub-tag", default=None, help="Optional annotated tag for submodules (e.g. v0.1.0-m0-p0fix)")
+    p_sr.add_argument("--with-nr-standalone", action="store_true")
+    p_sr.add_argument("--write-manifest", default=None)
+    p_sr.add_argument("--build-targets", default="aerospace,nr,nb-iot,emtc,test-runner")
+    p_sr.add_argument("--skip-build", action="store_true")
+    p_sr.add_argument("--timeout", type=int, default=600)
+
     p_sl = sub.add_parser("submodule-lockstep", help="Verify submodule branch, cleanliness, and remote push state")
     p_sl.add_argument("--allow-main", action="store_true")
     p_sl.add_argument("--allow-dirty", action="store_true")
@@ -1046,6 +1332,9 @@ def main() -> int:
         "ledger-status": cmd_ledger_status,
         "ledger-export": cmd_ledger_export,
         "ledger-update": cmd_ledger_update,
+        "ledger-append": cmd_ledger_append,
+        "promote-submodule": cmd_promote_submodule,
+        "sync-root": cmd_sync_root,
         "submodule-lockstep": cmd_submodule_lockstep,
         "test-lock": cmd_test_lock,
         "red-verify": cmd_red_verify,

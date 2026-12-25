@@ -1,1291 +1,1492 @@
-# 3GPP Standards Alignment Ledger for ns-3 NTN Multi-Submodule Simulator
-# Authoritative source of truth for autonomous alignment loops (M0 -> M1 -> M2 -> M3).
 version: 1
-updated_at: "2026-12-25"
-
+updated_at: '2026-12-25'
 convergence_policy:
-  max_gate_retries: 3          # K: max Green Agent retries per deterministic gate failure
-  max_audit_retries: 2         # R: max Green Agent retries per adversarial auditor rejection
+  max_gate_retries: 3
+  max_audit_retries: 2
   required_clean_full_audits: 2
-  immutable_test_lock: true    # Green Agent must not edit test/ files locked by Red Agent
-  protect_main: true           # Agents may never push directly to main
-  escalation_label: "needs-human"
-  agent_branch_prefix: "agent/"
-  worktree_root: "/tmp/wt-ns3-ntn"
-
+  immutable_test_lock: true
+  protect_main: true
+  escalation_label: needs-human
+  agent_branch_prefix: agent/
+  worktree_root: /tmp/wt-ns3-ntn
 repos:
   ns3:
     layer: 0
-    path: "."
-    github: "sjeon87/ns3"
-    main_branch: "main"
-    integration_branch: "develop"
-    upstream_branch: "upstream_master"
+    path: .
+    github: sjeon87/ns3
+    main_branch: main
+    integration_branch: develop
+    upstream_branch: upstream_master
     baseline_suites: []
   aerospace:
     layer: 1
-    path: "contrib/aerospace"
-    github: "sjeon87/aerospace"
-    main_branch: "main"
-    integration_branch: "develop"
+    path: contrib/aerospace
+    github: sjeon87/aerospace
+    main_branch: main
+    integration_branch: develop
     baseline_suites:
-      - "aerospace-module"
-      - "aerospace-phase3"
+    - aerospace-module
+    - aerospace-phase3
   nr:
     layer: 2
-    path: "contrib/nr"
-    github: "sjeon87/nr"
-    main_branch: "main"
-    integration_branch: "develop"
-    upstream_branch: "upstream_master"
+    path: contrib/nr
+    github: sjeon87/nr
+    main_branch: main
+    integration_branch: develop
+    upstream_branch: upstream_master
     baseline_suites:
-      - "nr-ntn-timing-sync-test"
-      - "nr-ntn-phase2"
-      - "nr-ntn-cho-group-ho"
-      - "nr-ntn-payload-architecture"
-      - "nr-ntn-f1-split"
+    - nr-ntn-timing-sync-test
+    - nr-ntn-phase2
+    - nr-ntn-cho-group-ho
+    - nr-ntn-payload-architecture
+    - nr-ntn-f1-split
     standalone_suites:
-      - "nr-ntn-timing-sync-test"
-      - "nr-ntn-phase2"
-      - "nr-ntn-cho-group-ho"
+    - nr-ntn-timing-sync-test
+    - nr-ntn-phase2
+    - nr-ntn-cho-group-ho
   nb-iot:
     layer: 2
-    path: "contrib/nb-iot"
-    github: "sjeon87/nb-iot"
-    main_branch: "main"
-    integration_branch: "develop"
+    path: contrib/nb-iot
+    github: sjeon87/nb-iot
+    main_branch: main
+    integration_branch: develop
     baseline_suites:
-      - "nb-iot-harq-and-energy"
-      - "nb-iot-tables-and-error"
-      - "nb-iot-ntn-model"
-      - "nb-iot-system"
+    - nb-iot-harq-and-energy
+    - nb-iot-tables-and-error
+    - nb-iot-ntn-model
+    - nb-iot-system
   emtc:
     layer: 2
-    path: "contrib/emtc"
-    github: "sjeon87/emtc"
-    main_branch: "main"
-    integration_branch: "develop"
+    path: contrib/emtc
+    github: sjeon87/emtc
+    main_branch: main
+    integration_branch: develop
     baseline_suites:
-      - "emtc"
-      - "emtc-ntn"
-
+    - emtc
+    - emtc-ntn
 build_matrix:
   full:
-    description: "Full root + aerospace + nr + nb-iot + emtc build with examples and tests"
+    description: Full root + aerospace + nr + nb-iot + emtc build with examples and
+      tests
     configure_args:
-      - "--enable-examples"
-      - "--enable-tests"
+    - --enable-examples
+    - --enable-tests
     suites:
-      - "aerospace-module"
-      - "aerospace-phase3"
-      - "nr-ntn-timing-sync-test"
-      - "nr-ntn-phase2"
-      - "nr-ntn-cho-group-ho"
-      - "nr-ntn-payload-architecture"
-      - "nr-ntn-f1-split"
-      - "nb-iot-harq-and-energy"
-      - "nb-iot-tables-and-error"
-      - "nb-iot-ntn-model"
-      - "nb-iot-system"
-      - "emtc"
-      - "emtc-ntn"
+    - aerospace-module
+    - aerospace-phase3
+    - nr-ntn-timing-sync-test
+    - nr-ntn-phase2
+    - nr-ntn-cho-group-ho
+    - nr-ntn-payload-architecture
+    - nr-ntn-f1-split
+    - nb-iot-harq-and-energy
+    - nb-iot-tables-and-error
+    - nb-iot-ntn-model
+    - nb-iot-system
+    - emtc
+    - emtc-ntn
   nr_standalone:
-    description: "Standalone root + nr without aerospace"
+    description: Standalone root + nr without aerospace
     cmake_args:
-      - "-DNS3_ENABLED_MODULES=nr"
-      - "-DNS3_DISABLED_MODULES=aerospace"
-      - "-DNS3_TESTS=ON"
-      - "-DNS3_EXAMPLES=OFF"
+    - -DNS3_ENABLED_MODULES=nr
+    - -DNS3_DISABLED_MODULES=aerospace
+    - -DNS3_TESTS=ON
+    - -DNS3_EXAMPLES=OFF
     suites:
-      - "nr-ntn-timing-sync-test"
-      - "nr-ntn-phase2"
-      - "nr-ntn-cho-group-ho"
-
+    - nr-ntn-timing-sync-test
+    - nr-ntn-phase2
+    - nr-ntn-cho-group-ho
 milestones:
   M0:
-    name: "P0 Zero — Result-Distorting and Protocol-Breaking Bugs"
+    name: P0 Zero — Result-Distorting and Protocol-Breaking Bugs
     exit_criteria:
       open_p0: 0
       clean_full_audits: 2
       integration_gate_pass: true
   M1:
-    name: "P1 Spec Violations and 3GPP Static Calibration"
+    name: P1 Spec Violations and 3GPP Static Calibration
     exit_criteria:
       open_p1: 0
       calibration_tolerance_db: 0.3
       clean_full_audits: 2
       integration_gate_pass: true
   M2:
-    name: "Rel-17 Core Completeness and Incomplete Stub Resolution"
+    name: Rel-17 Core Completeness and Incomplete Stub Resolution
     exit_criteria:
       open_m2: 0
       clean_full_audits: 2
       integration_gate_pass: true
   M3:
-    name: "Rel-18 / Rel-19 NTN Extensions"
+    name: Rel-18 / Rel-19 NTN Extensions
     exit_criteria:
       open_m3: 0
       clean_full_audits: 2
       integration_gate_pass: true
-
 items:
-  # ===========================================================================
-  # M0 — contrib/nr (sjeon87/nr#4 P0 items 1..8)
-  # ===========================================================================
-  - id: "nr-m0-01"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 1
-    title: "Fix NrNtnRlcAm STATUS PDU ACK_SN miscalculation and t-PollRetransmit deadlock"
-    spec_refs:
-      - "3GPP TS 38.322 Sec. 5.3.4"
-      - "3GPP TS 38.322 Sec. 5.3.3.4"
-      - "3GPP TS 38.322 Sec. 6.2.3.14"
-    files:
-      - "contrib/nr/model/ntn/nr-ntn-rlc-am.cc"
-    test_suites:
-      - "nr-ntn-phase2"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m0-02"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 2
-    title: "Fix 12-bit RAR TA command signed-offset (-2048) error and add N_TA_offset"
-    spec_refs:
-      - "3GPP TS 38.213 Sec. 4.2"
-    files:
-      - "contrib/nr/model/ntn/nr-ntn-timing-advance.cc"
-    test_suites:
-      - "nr-ntn-timing-sync-test"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m0-03"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 3
-    title: "Broadcast ECEF coordinates via nr_ntn::GetEcefPosition() in SIB19 ephemeris refresh"
-    spec_refs:
-      - "3GPP TS 38.331 PositionVelocity-r17"
-    files:
-      - "contrib/nr/model/nr-gnb-phy.cc"
-    test_suites:
-      - "nr-ntn-timing-sync-test"
-      - "nr-ntn-payload-architecture"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m0-04"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 4
-    title: "Fix HD-FDD UE TA-shifted slot conflict check, guard/CTRL checks, and NrNtnHelper wiring"
-    spec_refs:
-      - "3GPP TS 38.213 Sec. 11.1"
-      - "3GPP TR 38.821 Sec. 7.3.1.2"
-    files:
-      - "contrib/nr/model/nr-mac-scheduler-ns3.cc"
-      - "contrib/nr/helper/ntn/nr-ntn-helper.cc"
-    test_suites:
-      - "nr-ntn-phase2"
-      - "nr-ntn-payload-architecture"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m0-05"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 5
-    title: "Fix partial HARQ feedback disabling PID collision in DL/UL scheduler"
-    spec_refs:
-      - "3GPP TS 38.321"
-    files:
-      - "contrib/nr/model/nr-mac-scheduler-ns3.cc"
-    test_suites:
-      - "nr-ntn-phase2"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m0-06"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 6
-    title: "Fix blind HARQ soft combining omission and duplicate TB delivery when feedback disabled"
-    spec_refs:
-      - "3GPP TS 38.321"
-      - "3GPP TS 38.214"
-    files:
-      - "contrib/nr/model/nr-spectrum-phy.cc"
-    test_suites:
-      - "nr-ntn-phase2"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m0-07"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 7
-    title: "Forward buffered unacknowledged TX SDUs to new DU RLC in NrNtnF1UProxy::SwitchDuBearer()"
-    spec_refs:
-      - "3GPP TS 38.425"
-    files:
-      - "contrib/nr/model/ntn/nr-ntn-f1-split.cc"
-    test_suites:
-      - "nr-ntn-f1-split"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m0-08"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 8
-    title: "Refactor NTN CHO to UE-autonomous conditionalReconfiguration with T1 duration and D1 hysteresis/TTT"
-    spec_refs:
-      - "3GPP TS 38.300 Sec. 9.2.3.4"
-      - "3GPP TS 38.331 Sec. 5.3.5.13"
-    files:
-      - "contrib/nr/model/ntn/nr-ntn-cho-algorithm.cc"
-      - "contrib/nr/model/ntn/nr-ntn-cho-algorithm.h"
-      - "contrib/nr/model/nr-ue-rrc.cc"
-      - "contrib/nr/model/nr-gnb-rrc.cc"
-    test_suites:
-      - "nr-ntn-cho-group-ho"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  # ===========================================================================
-  # M0 — contrib/nb-iot (sjeon87/nb-iot#2 P0 items 1..8)
-  # ===========================================================================
-  - id: "nbiot-m0-01"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 1
-    title: "Enforce TBS byte budget including compact standard MAC subheader overhead (stop 7.14x overpacking)"
-    spec_refs:
-      - "3GPP TS 36.321"
-      - "3GPP TS 36.213"
-    files:
-      - "contrib/nb-iot/model/nb-iot-mac-header.cc"
-      - "contrib/nb-iot/model/nb-iot-mac-header.h"
-      - "contrib/nb-iot/model/nb-iot-mac.cc"
-    test_suites:
-      - "nb-iot-tables-and-error"
-      - "nb-iot-system"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m0-02"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 2
-    title: "Replace ungranted NPUSCH_F1 BSR with RA-SR and isolate control messages from data HARQ 0 buffer"
-    spec_refs:
-      - "3GPP TS 36.321 Sec. 5.4.4"
-      - "3GPP TS 36.321 Sec. 5.4.5"
-    files:
-      - "contrib/nb-iot/model/nb-iot-mac.cc"
-      - "contrib/nb-iot/model/nb-iot-phy.cc"
-    test_suites:
-      - "nb-iot-harq-and-energy"
-      - "nb-iot-system"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m0-03"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 3
-    title: "Fix NPRACH Format 2 to 1.25 kHz SCS (144 tones, 19.2 ms) instead of 3.75 kHz"
-    spec_refs:
-      - "3GPP TS 36.211 Table 10.1.6.1-1"
-    files:
-      - "contrib/nb-iot/model/nb-iot-phy.cc"
-      - "contrib/nb-iot/model/nb-iot-spectrum-value-helper.cc"
-      - "contrib/nb-iot/model/nb-iot-common.cc"
-    test_suites:
-      - "nb-iot-tables-and-error"
-      - "nb-iot-system"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m0-04"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 4
-    title: "Compute per-RE NRSRP (-10.79 dB vs 12-tone sum) and apply error model to NPBCH decoding"
-    spec_refs:
-      - "3GPP TS 36.214 Sec. 5.1.28"
-    files:
-      - "contrib/nb-iot/model/nb-iot-phy.cc"
-    test_suites:
-      - "nb-iot-tables-and-error"
-      - "nb-iot-system"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m0-05"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 5
-    title: "Stop applying UL GNSS open-loop pre-compensation error to DL reception (model DL AFC residual)"
-    spec_refs:
-      - "3GPP TR 36.763 Sec. 6.2.1"
-    files:
-      - "contrib/nb-iot/model/nb-iot-phy.cc"
-      - "contrib/nb-iot/model/nb-iot-ntn-model.cc"
-    test_suites:
-      - "nb-iot-ntn-model"
-      - "nb-iot-system"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m0-06"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 6
-    title: "Move SIB31-NB off colliding 500 ms NPBCH beacon and eliminate serving-cell DL self-interference"
-    spec_refs:
-      - "3GPP TS 36.211 Sec. 10.2.4"
-      - "3GPP TS 36.331"
-    files:
-      - "contrib/nb-iot/model/nb-iot-phy.cc"
-    test_suites:
-      - "nb-iot-ntn-model"
-      - "nb-iot-system"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m0-07"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 7
-    title: "Gate NPDSCH demodulation on NPDCCH DCI decode success and prevent cross-UE m_lastDlDci clobbering"
-    spec_refs:
-      - "3GPP TS 36.213 Sec. 16.4"
-    files:
-      - "contrib/nb-iot/model/nb-iot-phy.cc"
-      - "contrib/nb-iot/model/nb-iot-mac.cc"
-    test_suites:
-      - "nb-iot-system"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m0-08"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 8
-    title: "Include inter-cell UL interference, time-weighted overlap integration, and interferer beam roll-off"
-    spec_refs:
-      - "3GPP TR 36.763"
-      - "3GPP TR 38.811"
-    files:
-      - "contrib/nb-iot/model/nb-iot-phy.cc"
-    test_suites:
-      - "nb-iot-ntn-model"
-      - "nb-iot-system"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  # ===========================================================================
-  # M0 — contrib/emtc (sjeon87/emtc#2 P0 items 1..10)
-  # ===========================================================================
-  - id: "emtc-m0-01"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 1
-    title: "Fix 1.4 MHz (6 PRB) GetNarrowbandStartPrb() formula to floor(N_RB/2) - 3*N_NB (i0=0)"
-    spec_refs:
-      - "3GPP TS 36.211 Sec. 6.2.7"
-    files:
-      - "contrib/emtc/model/emtc-common.cc"
-      - "contrib/emtc/model/emtc-spectrum-value-helper.cc"
-    test_suites:
-      - "emtc"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m0-02"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 2
-    title: "Fix 20+ TS 36.213 kTbsTableBits entries, separate UL MCS table (16QAM cap), and align BLER with TBS"
-    spec_refs:
-      - "3GPP TS 36.213 Table 7.1.7.1-1"
-      - "3GPP TS 36.213 Table 7.1.7.2.1-1"
-      - "3GPP TS 36.213 Table 8.6.1-1"
-    files:
-      - "contrib/emtc/model/emtc-common.cc"
-      - "contrib/emtc/model/emtc-error-model.cc"
-    test_suites:
-      - "emtc"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m0-03"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 3
-    title: "Fix HD-FDD Type B UL->DL 1 ms switching guard algebra and reflect UL delay slip in residual timing"
-    spec_refs:
-      - "3GPP TS 36.211"
-      - "3GPP TS 36.213 Sec. 4.3"
-    files:
-      - "contrib/emtc/model/emtc-ue-phy.cc"
-    test_suites:
-      - "emtc"
-      - "emtc-ntn"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m0-04"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 4
-    title: "Decouple DL and UL UE busy tracking in EmtcScheduler so FD-FDD supports simultaneous DL+UL"
-    spec_refs:
-      - "3GPP TS 36.211"
-      - "3GPP TS 36.213"
-    files:
-      - "contrib/emtc/model/emtc-scheduler.cc"
-    test_suites:
-      - "emtc"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m0-05"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 5
-    title: "Send UL-Grant MPDCCH on reserved DL narrowband instead of overwritten UL narrowband"
-    spec_refs:
-      - "3GPP TS 36.213 Sec. 9.1.5"
-    files:
-      - "contrib/emtc/model/emtc-scheduler.cc"
-      - "contrib/emtc/model/emtc-enb-phy.cc"
-    test_suites:
-      - "emtc"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m0-06"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 6
-    title: "Compute per-RE RSRP (fix +18.6..24.6 dB wideband error) and enforce eNB total carrier TX power budget"
-    spec_refs:
-      - "3GPP TS 36.214 Sec. 5.1.1"
-      - "3GPP TS 36.104"
-    files:
-      - "contrib/emtc/model/emtc-spectrum-value-helper.cc"
-      - "contrib/emtc/model/emtc-ue-phy.cc"
-      - "contrib/emtc/model/emtc-enb-phy.cc"
-    test_suites:
-      - "emtc"
-      - "emtc-ntn"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m0-07"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 7
-    title: "Apply error model to SIB1-BR/SIB31, gate PDSCH on MPDCCH decode, and isolate DL control from HARQ 0"
-    spec_refs:
-      - "3GPP TS 36.213"
-      - "3GPP TS 36.321"
-    files:
-      - "contrib/emtc/model/emtc-ue-phy.cc"
-      - "contrib/emtc/model/emtc-mac.cc"
-      - "contrib/emtc/model/emtc-enb-phy.cc"
-      - "contrib/emtc/helper/emtc-helper.cc"
-    test_suites:
-      - "emtc"
-      - "emtc-ntn"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m0-08"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 8
-    title: "Align LTE IoT-NTN timers (T317/T318) and HARQ count (8/10/2) with real OTA SIB31 reacquisition"
-    spec_refs:
-      - "3GPP TS 36.331 Sec. 5.2.2.25"
-      - "3GPP TS 36.331 Sec. 7.3"
-      - "3GPP TR 36.763"
-    files:
-      - "contrib/emtc/model/emtc-common.h"
-      - "contrib/emtc/model/emtc-harq.cc"
-      - "contrib/emtc/model/emtc-ue-phy.cc"
-      - "contrib/emtc/helper/emtc-ntn-helper.cc"
-    test_suites:
-      - "emtc-ntn"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m0-09"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 9
-    title: "Fix K_offset sign (K_cell - K_UE), apply m_closedLoopTaUs, and use SIB31 ephemeris instead of live oracle"
-    spec_refs:
-      - "3GPP TS 36.213 Rel-17 NTN"
-      - "3GPP TS 36.331 SIB31"
-    files:
-      - "contrib/emtc/model/emtc-mac.cc"
-      - "contrib/emtc/model/emtc-ue-phy.cc"
-      - "contrib/emtc/model/emtc-ntn-model.cc"
-    test_suites:
-      - "emtc-ntn"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m0-10"
-    milestone: "M0"
-    severity: "P0"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 10
-    title: "Remove PSM/IDLE out-of-band RRC_CONNECTED backdoor and enforce RACH/RRC wake-up and OTA TAU"
-    spec_refs:
-      - "3GPP TS 36.331 Sec. 5.3.3"
-      - "3GPP TS 24.301"
-    files:
-      - "contrib/emtc/model/emtc-rrc.h"
-      - "contrib/emtc/model/emtc-rrc.cc"
-      - "contrib/emtc/model/emtc-power-saving.cc"
-    test_suites:
-      - "emtc"
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  # ===========================================================================
-  # M1 — P1 Spec Violations & 3GPP Static Calibration
-  # ===========================================================================
-  - id: "nr-m1-01"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 9
-    title: "Add gravitational/Coriolis acceleration to ephemeris propagation and fix IsUlSyncValid(now < epoch)"
-    spec_refs: ["3GPP TS 38.331 EphemerisInfo-r17"]
-    files: ["contrib/nr/model/ntn/nr-ntn-common.cc", "contrib/nr/model/ntn/nr-ntn-timing-advance.cc"]
-    test_suites: ["nr-ntn-timing-sync-test"]
-    depends_on: ["nr-m0-02"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m1-02"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 10
-    title: "Fix NrNtnRlcAm 18-bit wire format, segment m_pollSn, overlapping re-segmentation, and X2 SN transfer"
-    spec_refs: ["3GPP TS 38.322 Sec. 5.2.3.2.2", "3GPP TS 38.322 Sec. 6.2.2.4"]
-    files: ["contrib/nr/model/ntn/nr-ntn-rlc-am.cc", "contrib/nr/model/nr-gnb-rrc.cc"]
-    test_suites: ["nr-ntn-phase2"]
-    depends_on: ["nr-m0-01"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m1-03"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 11
-    title: "Fix 18-bit PDCP reserved bit, SetStatus() reordering state, X2 18-bit SN, and DiscardTimer==0"
-    spec_refs: ["3GPP TS 38.323 Sec. 5.1.2", "3GPP TS 38.323 Sec. 5.4", "3GPP TS 38.323 Sec. 6.2.2.2"]
-    files: ["contrib/nr/model/nr-pdcp-header.cc", "contrib/nr/model/nr-pdcp.cc", "contrib/nr/model/nr-epc-x2-header.cc"]
-    test_suites: ["nr-ntn-phase2"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m1-04"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 12
-    title: "Apply OLLA SINR offset in dB before AMC lookup instead of raw MCS index addition"
-    spec_refs: ["3GPP TS 38.214 Table 5.1.3.1"]
-    files: ["contrib/nr/model/nr-mac-scheduler-ns3.cc"]
-    test_suites: ["nr-ntn-phase2"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m1-05"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 13
-    title: "Fix RACH Msg4 contention resolution timer start (after Msg3) and verify 48-bit LCID 62 MAC CE"
-    spec_refs: ["3GPP TS 38.321 Sec. 5.1.5", "3GPP TS 38.321 Sec. 6.1.3.3"]
-    files: ["contrib/nr/model/nr-ue-mac.cc"]
-    test_suites: ["nr-ntn-timing-sync-test"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m1-06"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 14
-    title: "Include orbital gravitational acceleration term in NrNtnDopplerModel Doppler rate"
-    spec_refs: ["3GPP TR 38.821"]
-    files: ["contrib/nr/model/ntn/nr-ntn-doppler-model.cc"]
-    test_suites: ["nr-ntn-timing-sync-test"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m1-07"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: 15
-    title: "Fix Band n256 frequencies, TR 38.821 EIRP/antenna presets, and 30 GHz feeder rain model wiring"
-    spec_refs: ["3GPP TS 38.101-5 Table 5.2-1", "3GPP TR 38.821 Table 6.1.1.1-2"]
-    files: ["contrib/nr/helper/ntn/nr-ntn-terminal-presets.cc", "contrib/nr/helper/ntn/nr-ntn-helper.cc"]
-    test_suites: ["nr-ntn-payload-architecture"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m1-cal"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#4"
-    issue_item: null
-    title: "TR 38.821 Sec. 6.1.1 static DL/UL coupling loss and SINR CDF calibration (+/- 0.3 dB)"
-    spec_refs: ["3GPP TR 38.821 Sec. 6.1.1"]
-    files: ["contrib/nr/test/ntn/"]
-    test_suites: ["nr-ntn-payload-architecture"]
-    depends_on: ["nr-m1-07"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-01"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 9
-    title: "Fix k0, Msg3, HARQ-ACK scheduling delays, NPUSCH F2 tone indices, and NTN +K_offset"
-    spec_refs: ["3GPP TS 36.213 Tables 16.4.2-1/2", "3GPP TS 36.213 Table 16.5.1.1-1"]
-    files: ["contrib/nb-iot/model/nb-iot-mac.cc"]
-    test_suites: ["nb-iot-system"]
-    depends_on: ["nbiot-m0-02"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-02"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 10
-    title: "Enforce 12-tone multiples and cell-common Format 0/1 in NPRACH CE parameters"
-    spec_refs: ["3GPP TS 36.331 NPRACH-Parameters-NB-r13"]
-    files: ["contrib/nb-iot/model/nb-iot-common.cc"]
-    test_suites: ["nb-iot-tables-and-error"]
-    depends_on: ["nbiot-m0-03"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-03"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 11
-    title: "Fix kUlTbsTable[8][7]=1384 and distinguish single-tone MCS 0..10 Table 16.5.1.2-1"
-    spec_refs: ["3GPP TS 36.213 Sec. 16.5.1.2"]
-    files: ["contrib/nb-iot/model/nb-iot-common.cc", "contrib/nb-iot/model/nb-iot-mac.cc"]
-    test_suites: ["nb-iot-tables-and-error"]
-    depends_on: ["nbiot-m0-01"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-04"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 12
-    title: "Cap NB-IoT HARQ processes to 1..2 and fix timeout expiry, grant leak, and empty-queue stalls"
-    spec_refs: ["3GPP TS 36.213", "3GPP TS 36.321"]
-    files: ["contrib/nb-iot/model/nb-iot-harq.cc", "contrib/nb-iot/model/nb-iot-mac.cc"]
-    test_suites: ["nb-iot-harq-and-energy", "nb-iot-system"]
-    depends_on: ["nbiot-m0-02"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-05"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 13
-    title: "Remove wideband OFDM self-ICI from single-tone UL and fix HARQ vs repetition gain inversion"
-    spec_refs: ["3GPP TS 36.211", "3GPP TR 45.820"]
-    files: ["contrib/nb-iot/model/nb-iot-error-model.cc"]
-    test_suites: ["nb-iot-tables-and-error"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-06"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 14
-    title: "Enforce HD-FDD Type B RX->TX 1 ms guard, fix dynamic frequency AddRx, and clear eNB TX stuck state"
-    spec_refs: ["3GPP TS 36.211"]
-    files: ["contrib/nb-iot/model/nb-iot-phy.cc"]
-    test_suites: ["nb-iot-system"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-07"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 15
-    title: "Remove RA cheats (Msg1 IMSI leak, RA-RNTI, RAR TAC/UL grant, Msg4 contention resolution + HARQ)"
-    spec_refs: ["3GPP TS 36.321 Sec. 5.1"]
-    files: ["contrib/nb-iot/model/nb-iot-phy.cc", "contrib/nb-iot/model/nb-iot-mac.cc"]
-    test_suites: ["nb-iot-system"]
-    depends_on: ["nbiot-m0-01"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-08"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 16
-    title: "Forbid cell reselection in RRC_CONNECTED, sync RRC/MAC state, and rebind NbIotNtnModel on reselection"
-    spec_refs: ["3GPP TS 36.300", "3GPP TS 36.331"]
-    files: ["contrib/nb-iot/model/nb-iot-rrc.cc", "contrib/nb-iot/model/nb-iot-mac.cc", "contrib/nb-iot/helper/nb-iot-helper.cc"]
-    test_suites: ["nb-iot-system"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-09"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 17
-    title: "Start PSM T3412 concurrently with T3324, transmit Periodic TAU, and fix RRC_SUSPENDED transitions"
-    spec_refs: ["3GPP TS 24.301 Sec. 5.5.3.2.2"]
-    files: ["contrib/nb-iot/model/nb-iot-rrc.cc", "contrib/nb-iot/model/nb-iot-common.h"]
-    test_suites: ["nb-iot-harq-and-energy", "nb-iot-system"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-10"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 18
-    title: "Fix eDRX minimum cycle/PTW defaults (20.48 s / 2.56 s) and align eNB paging retry horizon"
-    spec_refs: ["3GPP TS 24.008 Table 10.5.5.32", "3GPP TS 36.304 Sec. 7.3"]
-    files: ["contrib/nb-iot/model/nb-iot-rrc.cc", "contrib/nb-iot/model/nb-iot-mac.cc"]
-    test_suites: ["nb-iot-harq-and-energy", "nb-iot-system"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-11"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 19
-    title: "Fix 5 Rel-17 IoT-NTN violations (T317/K_mac, Coriolis/driftVariant, TA Tx time, 256 ms cap, link budget)"
-    spec_refs: ["3GPP TR 36.763", "3GPP TS 36.331", "3GPP TR 38.821"]
-    files: ["contrib/nb-iot/model/nb-iot-ntn-model.cc", "contrib/nb-iot/model/nb-iot-phy.cc", "contrib/nb-iot/model/nb-iot-common.cc", "contrib/nb-iot/helper/nb-iot-helper.cc"]
-    test_suites: ["nb-iot-ntn-model", "nb-iot-system"]
-    depends_on: ["nbiot-m0-05", "nbiot-m0-06"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-12"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: 20
-    title: "Fix energy model (battery depletion cutoff, power-dependent TX current, NPDCCH/RAR/PTW RX accounting)"
-    spec_refs: ["3GPP TR 45.820"]
-    files: ["contrib/nb-iot/model/nb-iot-energy-model.cc", "contrib/nb-iot/model/nb-iot-phy.cc"]
-    test_suites: ["nb-iot-harq-and-energy"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m1-cal"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#2"
-    issue_item: null
-    title: "TR 36.763 / TR 45.820 NB-IoT NTN link budget, MCL, and battery-life calibration"
-    spec_refs: ["3GPP TR 36.763", "3GPP TR 45.820"]
-    files: ["contrib/nb-iot/test/"]
-    test_suites: ["nb-iot-ntn-model", "nb-iot-harq-and-energy"]
-    depends_on: ["nbiot-m1-11", "nbiot-m1-12"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m1-01"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 11
-    title: "Fix CE Mode A/B repetition sets (add 192/384/768/1536) and MPDCCH R_max caps (16/256)"
-    spec_refs: ["3GPP TS 36.213 Tables 7.1.11-1/2", "3GPP TS 36.213 Tables 9.1.5-1a/1b"]
-    files: ["contrib/emtc/model/emtc-common.cc", "contrib/emtc/model/emtc-scheduler.cc"]
-    test_suites: ["emtc"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m1-02"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 12
-    title: "Fix frequency hopping formula, Cat-M2 4-NB hop stride, broadcast retuning clobber, and post-gap NB"
-    spec_refs: ["3GPP TS 36.211 Sec. 6.2.7", "3GPP TS 36.211 Sec. 6.4.1"]
-    files: ["contrib/emtc/model/emtc-common.cc", "contrib/emtc/model/emtc-ue-phy.cc", "contrib/emtc/model/emtc-error-model.cc", "contrib/emtc/model/emtc-scheduler.cc"]
-    test_suites: ["emtc", "emtc-ntn"]
-    depends_on: ["emtc-m0-01"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m1-03"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 13
-    title: "Fix instantaneous EndRx interference integration and stop hiding same-eNB self-collisions"
-    spec_refs: ["3GPP TS 36.211"]
-    files: ["contrib/emtc/model/emtc-spectrum-phy.cc"]
-    test_suites: ["emtc"]
-    depends_on: ["emtc-m0-05"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m1-04"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 14
-    title: "Fix residual TA ISI formula factor (1 - alpha instead of 1 - 2*alpha)"
-    spec_refs: ["3GPP TR 36.763"]
-    files: ["contrib/emtc/model/emtc-error-model.cc"]
-    test_suites: ["emtc-ntn"]
-    depends_on: []
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m1-05"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 15
-    title: "Fix 5 eMTC NTN physics/timing errors (K_mac regen GEO, gravity accel, DL Doppler, 40 ms gap, inclination)"
-    spec_refs: ["3GPP TR 36.763", "3GPP TS 36.213"]
-    files: ["contrib/emtc/model/emtc-mac.cc", "contrib/emtc/model/emtc-ntn-model.cc", "contrib/emtc/model/emtc-ue-phy.cc", "contrib/emtc/helper/emtc-ntn-helper.cc"]
-    test_suites: ["emtc-ntn"]
-    depends_on: ["emtc-m0-08", "emtc-m0-09"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m1-06"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: 16
-    title: "Fix RACH/MAC/SIB1-BR violations (Msg3/4 contention, RAR TA, granted BSR, stale BSR deduction, SIB2 split)"
-    spec_refs: ["3GPP TS 36.321 Sec. 5.1", "3GPP TS 36.321 Sec. 5.4.4", "3GPP TS 36.331"]
-    files: ["contrib/emtc/model/emtc-enb-phy.cc", "contrib/emtc/model/emtc-mac.cc", "contrib/emtc/model/emtc-control-messages.h"]
-    test_suites: ["emtc", "emtc-ntn"]
-    depends_on: ["emtc-m0-07"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m1-cal"
-    milestone: "M1"
-    severity: "P1"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#2"
-    issue_item: null
-    title: "TR 36.763 / TR 36.888 eMTC NTN coupling loss, MCL, and CE Mode A/B calibration"
-    spec_refs: ["3GPP TR 36.763", "3GPP TR 36.888"]
-    files: ["contrib/emtc/test/"]
-    test_suites: ["emtc", "emtc-ntn"]
-    depends_on: ["emtc-m1-05"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  # ===========================================================================
-  # M2 — Rel-17 Core Completeness & Incomplete Implementations (Tracked by Issue)
-  # ===========================================================================
-  - id: "nr-m2-incomplete"
-    milestone: "M2"
-    severity: "P1"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#3"
-    issue_item: null
-    title: "Resolve NR NTN dead attributes (K_mac, T304/T301/T311, T430), SIB19 RRC, closed-loop TA, and ICI/RLC/PDCP gaps"
-    spec_refs: ["3GPP TS 38.213", "3GPP TS 38.321", "3GPP TS 38.322", "3GPP TS 38.323", "3GPP TS 38.331"]
-    files: ["contrib/nr/model/", "contrib/nr/helper/ntn/"]
-    test_suites: ["nr-ntn-timing-sync-test", "nr-ntn-phase2", "nr-ntn-payload-architecture", "nr-ntn-f1-split"]
-    depends_on: ["nr-m1-cal"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nr-m2-rel17"
-    milestone: "M2"
-    severity: "P1"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#2"
-    issue_item: null
-    title: "Implement Rel-17 NR NTN core features (K_offset,UE, NTN DRX, Idle reselection, TA Report CE, Keplerian SIB19, UL Rep)"
-    spec_refs: ["3GPP TS 38.213", "3GPP TS 38.304", "3GPP TS 38.321", "3GPP TS 38.331"]
-    files: ["contrib/nr/model/"]
-    test_suites: ["nr-ntn-timing-sync-test", "nr-ntn-phase2", "nr-ntn-cho-group-ho"]
-    depends_on: ["nr-m2-incomplete"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m2-incomplete"
-    milestone: "M2"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#1"
-    issue_item: null
-    title: "Resolve NB-IoT incomplete items (Deployment mode, fast fading, UL FDMA, feeder RF, dl-Bitmap-NB, EnbRrc)"
-    spec_refs: ["3GPP TS 36.211", "3GPP TS 36.213", "3GPP TR 36.763"]
-    files: ["contrib/nb-iot/model/", "contrib/nb-iot/helper/"]
-    test_suites: ["nb-iot-tables-and-error", "nb-iot-ntn-model", "nb-iot-system"]
-    depends_on: ["nbiot-m1-cal"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m2-rel17"
-    milestone: "M2"
-    severity: "P1"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#3"
-    issue_item: null
-    title: "Implement NB-IoT RLC AM, PDCP/ROHC, NPDCCH search space, CIoT/RAI, and Rel-17 GNSS validity/gap"
-    spec_refs: ["3GPP TS 36.322", "3GPP TS 36.323", "3GPP TS 36.331", "3GPP TR 36.763"]
-    files: ["contrib/nb-iot/model/"]
-    test_suites: ["nb-iot-harq-and-energy", "nb-iot-ntn-model", "nb-iot-system"]
-    depends_on: ["nbiot-m2-incomplete"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m2-incomplete"
-    milestone: "M2"
-    severity: "P1"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#3"
-    issue_item: null
-    title: "Resolve eMTC incomplete items (RLC AM, MAC framing, C-DRX/eDRX H-SFN/PO, feeder RF, fast fading/Bessel beam)"
-    spec_refs: ["3GPP TS 36.321", "3GPP TS 36.322", "3GPP TS 36.304", "3GPP TR 36.763"]
-    files: ["contrib/emtc/model/", "contrib/emtc/helper/"]
-    test_suites: ["emtc", "emtc-ntn"]
-    depends_on: ["emtc-m1-cal"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m2-rel17"
-    milestone: "M2"
-    severity: "P1"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#1"
-    issue_item: null
-    title: "Implement eMTC PDCP/ROHC, Connected-Mode HO/NTN CHO, MPDCCH search space, UL PC, and Rel-17 GNSS gap"
-    spec_refs: ["3GPP TS 36.323", "3GPP TS 36.331 Sec. 5.3.5.4", "3GPP TS 36.213 Sec. 9.1.5", "3GPP TR 36.763"]
-    files: ["contrib/emtc/model/"]
-    test_suites: ["emtc", "emtc-ntn"]
-    depends_on: ["emtc-m2-incomplete"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  # ===========================================================================
-  # M3 — Rel-18 / Rel-19 Extensions
-  # ===========================================================================
-  - id: "nr-m3-rel18-19"
-    milestone: "M3"
-    severity: "P2"
-    layer: 2
-    repo: "nr"
-    issue: "sjeon87/nr#2"
-    issue_item: null
-    title: "Implement Rel-18/19 NR NTN (FR2 beam mgmt, CondEventD2, LTM, multi-hop ISL routing, S&F, real F1AP/NR-U)"
-    spec_refs: ["3GPP TS 38.101-5", "3GPP TS 38.300 Rel-19", "3GPP TS 38.473", "3GPP TS 38.425"]
-    files: ["contrib/nr/model/", "contrib/aerospace/model/"]
-    test_suites: ["nr-ntn-cho-group-ho", "nr-ntn-payload-architecture", "nr-ntn-f1-split", "aerospace-phase3"]
-    depends_on: ["nr-m2-rel17"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "nbiot-m3-rel18"
-    milestone: "M3"
-    severity: "P2"
-    layer: 2
-    repo: "nb-iot"
-    issue: "sjeon87/nb-iot#3"
-    issue_item: null
-    title: "Implement Rel-15/16/18 NB-IoT extensions (EDT, PUR, Multi-TB, WUS, 16-QAM, Regenerative ISL, Store-and-Forward)"
-    spec_refs: ["3GPP TS 36.300", "3GPP TS 36.331"]
-    files: ["contrib/nb-iot/model/"]
-    test_suites: ["nb-iot-ntn-model", "nb-iot-system"]
-    depends_on: ["nbiot-m2-rel17"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
-
-  - id: "emtc-m3-rel16-18"
-    milestone: "M3"
-    severity: "P2"
-    layer: 2
-    repo: "emtc"
-    issue: "sjeon87/emtc#1"
-    issue_item: null
-    title: "Implement Rel-14/15/16/18 eMTC extensions (VoLTE/SPS, MWUS/GWUS, EDT, PUR, Multi-TB, Sub-PRB, S&F)"
-    spec_refs: ["3GPP TS 36.213", "3GPP TS 36.321", "3GPP TS 36.331"]
-    files: ["contrib/emtc/model/"]
-    test_suites: ["emtc", "emtc-ntn"]
-    depends_on: ["emtc-m2-rel17"]
-    status: "open"
-    commit: null
-    audit_status: "pending"
+- id: nr-m0-01
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 1
+  title: Fix NrNtnRlcAm STATUS PDU ACK_SN miscalculation and t-PollRetransmit deadlock
+  spec_refs:
+  - 3GPP TS 38.322 Sec. 5.3.4
+  - 3GPP TS 38.322 Sec. 5.3.3.4
+  - 3GPP TS 38.322 Sec. 6.2.3.14
+  files:
+  - contrib/nr/model/ntn/nr-ntn-rlc-am.cc
+  test_suites:
+  - nr-ntn-phase2
+  depends_on: []
+  status: verified
+  commit: 962e363b30259beaa05a0bf22a2a1b0cf1a5b15f
+  audit_status: approved
+- id: nr-m0-02
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 2
+  title: Fix 12-bit RAR TA command signed-offset (-2048) error and add N_TA_offset
+  spec_refs:
+  - 3GPP TS 38.213 Sec. 4.2
+  files:
+  - contrib/nr/model/ntn/nr-ntn-timing-advance.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m0-03
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 3
+  title: Broadcast ECEF coordinates via nr_ntn::GetEcefPosition() in SIB19 ephemeris
+    refresh
+  spec_refs:
+  - 3GPP TS 38.331 PositionVelocity-r17
+  files:
+  - contrib/nr/model/nr-gnb-phy.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m0-04
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 4
+  title: Fix HD-FDD UE TA-shifted slot conflict check, guard/CTRL checks, and NrNtnHelper
+    wiring
+  spec_refs:
+  - 3GPP TS 38.213 Sec. 11.1
+  - 3GPP TR 38.821 Sec. 7.3.1.2
+  files:
+  - contrib/nr/model/nr-mac-scheduler-ns3.cc
+  - contrib/nr/helper/ntn/nr-ntn-helper.cc
+  test_suites:
+  - nr-ntn-phase2
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m0-05
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 5
+  title: Fix partial HARQ feedback disabling PID collision in DL/UL scheduler
+  spec_refs:
+  - 3GPP TS 38.321
+  files:
+  - contrib/nr/model/nr-mac-scheduler-ns3.cc
+  test_suites:
+  - nr-ntn-phase2
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m0-06
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 6
+  title: Fix blind HARQ soft combining omission and duplicate TB delivery when feedback
+    disabled
+  spec_refs:
+  - 3GPP TS 38.321
+  - 3GPP TS 38.214
+  files:
+  - contrib/nr/model/nr-spectrum-phy.cc
+  test_suites:
+  - nr-ntn-phase2
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m0-07
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 7
+  title: Forward buffered unacknowledged TX SDUs to new DU RLC in NrNtnF1UProxy::SwitchDuBearer()
+  spec_refs:
+  - 3GPP TS 38.425
+  files:
+  - contrib/nr/model/ntn/nr-ntn-f1-split.cc
+  test_suites:
+  - nr-ntn-f1-split
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m0-08
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 8
+  title: Refactor NTN CHO to UE-autonomous conditionalReconfiguration with T1 duration
+    and D1 hysteresis/TTT
+  spec_refs:
+  - 3GPP TS 38.300 Sec. 9.2.3.4
+  - 3GPP TS 38.331 Sec. 5.3.5.13
+  files:
+  - contrib/nr/model/ntn/nr-ntn-cho-algorithm.cc
+  - contrib/nr/model/ntn/nr-ntn-cho-algorithm.h
+  - contrib/nr/model/nr-ue-rrc.cc
+  - contrib/nr/model/nr-gnb-rrc.cc
+  test_suites:
+  - nr-ntn-cho-group-ho
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m0-01
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 1
+  title: Enforce TBS byte budget including compact standard MAC subheader overhead
+    (stop 7.14x overpacking)
+  spec_refs:
+  - 3GPP TS 36.321
+  - 3GPP TS 36.213
+  files:
+  - contrib/nb-iot/model/nb-iot-mac-header.cc
+  - contrib/nb-iot/model/nb-iot-mac-header.h
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  test_suites:
+  - nb-iot-tables-and-error
+  - nb-iot-system
+  depends_on: []
+  status: verified
+  commit: d9815b72b3cf152a8e26de68253ea18c7770bd23
+  audit_status: approved
+- id: nbiot-m0-02
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 2
+  title: Replace ungranted NPUSCH_F1 BSR with RA-SR and isolate control messages from
+    data HARQ 0 buffer
+  spec_refs:
+  - 3GPP TS 36.321 Sec. 5.4.4
+  - 3GPP TS 36.321 Sec. 5.4.5
+  files:
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  test_suites:
+  - nb-iot-harq-and-energy
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m0-03
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 3
+  title: Fix NPRACH Format 2 to 1.25 kHz SCS (144 tones, 19.2 ms) instead of 3.75
+    kHz
+  spec_refs:
+  - 3GPP TS 36.211 Table 10.1.6.1-1
+  files:
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  - contrib/nb-iot/model/nb-iot-spectrum-value-helper.cc
+  - contrib/nb-iot/model/nb-iot-common.cc
+  test_suites:
+  - nb-iot-tables-and-error
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m0-04
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 4
+  title: Compute per-RE NRSRP (-10.79 dB vs 12-tone sum) and apply error model to
+    NPBCH decoding
+  spec_refs:
+  - 3GPP TS 36.214 Sec. 5.1.28
+  files:
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  test_suites:
+  - nb-iot-tables-and-error
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m0-05
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 5
+  title: Stop applying UL GNSS open-loop pre-compensation error to DL reception (model
+    DL AFC residual)
+  spec_refs:
+  - 3GPP TR 36.763 Sec. 6.2.1
+  files:
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  - contrib/nb-iot/model/nb-iot-ntn-model.cc
+  test_suites:
+  - nb-iot-ntn-model
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m0-06
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 6
+  title: Move SIB31-NB off colliding 500 ms NPBCH beacon and eliminate serving-cell
+    DL self-interference
+  spec_refs:
+  - 3GPP TS 36.211 Sec. 10.2.4
+  - 3GPP TS 36.331
+  files:
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  test_suites:
+  - nb-iot-ntn-model
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m0-07
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 7
+  title: Gate NPDSCH demodulation on NPDCCH DCI decode success and prevent cross-UE
+    m_lastDlDci clobbering
+  spec_refs:
+  - 3GPP TS 36.213 Sec. 16.4
+  files:
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  test_suites:
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m0-08
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 8
+  title: Include inter-cell UL interference, time-weighted overlap integration, and
+    interferer beam roll-off
+  spec_refs:
+  - 3GPP TR 36.763
+  - 3GPP TR 38.811
+  files:
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  test_suites:
+  - nb-iot-ntn-model
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m0-01
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 1
+  title: Fix 1.4 MHz (6 PRB) GetNarrowbandStartPrb() formula to floor(N_RB/2) - 3*N_NB
+    (i0=0)
+  spec_refs:
+  - 3GPP TS 36.211 Sec. 6.2.7
+  files:
+  - contrib/emtc/model/emtc-common.cc
+  - contrib/emtc/model/emtc-spectrum-value-helper.cc
+  test_suites:
+  - emtc
+  depends_on: []
+  status: verified
+  commit: be4432d31f124650bf27e19a4914c9143db459bb
+  audit_status: approved
+- id: emtc-m0-02
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 2
+  title: Fix 20+ TS 36.213 kTbsTableBits entries, separate UL MCS table (16QAM cap),
+    and align BLER with TBS
+  spec_refs:
+  - 3GPP TS 36.213 Table 7.1.7.1-1
+  - 3GPP TS 36.213 Table 7.1.7.2.1-1
+  - 3GPP TS 36.213 Table 8.6.1-1
+  files:
+  - contrib/emtc/model/emtc-common.cc
+  - contrib/emtc/model/emtc-error-model.cc
+  test_suites:
+  - emtc
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m0-03
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 3
+  title: Fix HD-FDD Type B UL->DL 1 ms switching guard algebra and reflect UL delay
+    slip in residual timing
+  spec_refs:
+  - 3GPP TS 36.211
+  - 3GPP TS 36.213 Sec. 4.3
+  files:
+  - contrib/emtc/model/emtc-ue-phy.cc
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m0-04
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 4
+  title: Decouple DL and UL UE busy tracking in EmtcScheduler so FD-FDD supports simultaneous
+    DL+UL
+  spec_refs:
+  - 3GPP TS 36.211
+  - 3GPP TS 36.213
+  files:
+  - contrib/emtc/model/emtc-scheduler.cc
+  test_suites:
+  - emtc
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m0-05
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 5
+  title: Send UL-Grant MPDCCH on reserved DL narrowband instead of overwritten UL
+    narrowband
+  spec_refs:
+  - 3GPP TS 36.213 Sec. 9.1.5
+  files:
+  - contrib/emtc/model/emtc-scheduler.cc
+  - contrib/emtc/model/emtc-enb-phy.cc
+  test_suites:
+  - emtc
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m0-06
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 6
+  title: Compute per-RE RSRP (fix +18.6..24.6 dB wideband error) and enforce eNB total
+    carrier TX power budget
+  spec_refs:
+  - 3GPP TS 36.214 Sec. 5.1.1
+  - 3GPP TS 36.104
+  files:
+  - contrib/emtc/model/emtc-spectrum-value-helper.cc
+  - contrib/emtc/model/emtc-ue-phy.cc
+  - contrib/emtc/model/emtc-enb-phy.cc
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m0-07
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 7
+  title: Apply error model to SIB1-BR/SIB31, gate PDSCH on MPDCCH decode, and isolate
+    DL control from HARQ 0
+  spec_refs:
+  - 3GPP TS 36.213
+  - 3GPP TS 36.321
+  files:
+  - contrib/emtc/model/emtc-ue-phy.cc
+  - contrib/emtc/model/emtc-mac.cc
+  - contrib/emtc/model/emtc-enb-phy.cc
+  - contrib/emtc/helper/emtc-helper.cc
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m0-08
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 8
+  title: Align LTE IoT-NTN timers (T317/T318) and HARQ count (8/10/2) with real OTA
+    SIB31 reacquisition
+  spec_refs:
+  - 3GPP TS 36.331 Sec. 5.2.2.25
+  - 3GPP TS 36.331 Sec. 7.3
+  - 3GPP TR 36.763
+  files:
+  - contrib/emtc/model/emtc-common.h
+  - contrib/emtc/model/emtc-harq.cc
+  - contrib/emtc/model/emtc-ue-phy.cc
+  - contrib/emtc/helper/emtc-ntn-helper.cc
+  test_suites:
+  - emtc-ntn
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m0-09
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 9
+  title: Fix K_offset sign (K_cell - K_UE), apply m_closedLoopTaUs, and use SIB31
+    ephemeris instead of live oracle
+  spec_refs:
+  - 3GPP TS 36.213 Rel-17 NTN
+  - 3GPP TS 36.331 SIB31
+  files:
+  - contrib/emtc/model/emtc-mac.cc
+  - contrib/emtc/model/emtc-ue-phy.cc
+  - contrib/emtc/model/emtc-ntn-model.cc
+  test_suites:
+  - emtc-ntn
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m0-10
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 10
+  title: Remove PSM/IDLE out-of-band RRC_CONNECTED backdoor and enforce RACH/RRC wake-up
+    and OTA TAU
+  spec_refs:
+  - 3GPP TS 36.331 Sec. 5.3.3
+  - 3GPP TS 24.301
+  files:
+  - contrib/emtc/model/emtc-rrc.h
+  - contrib/emtc/model/emtc-rrc.cc
+  - contrib/emtc/model/emtc-power-saving.cc
+  test_suites:
+  - emtc
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m1-01
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 9
+  title: Add gravitational/Coriolis acceleration to ephemeris propagation and fix
+    IsUlSyncValid(now < epoch)
+  spec_refs:
+  - 3GPP TS 38.331 EphemerisInfo-r17
+  files:
+  - contrib/nr/model/ntn/nr-ntn-common.cc
+  - contrib/nr/model/ntn/nr-ntn-timing-advance.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  depends_on:
+  - nr-m0-02
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m1-02
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 10
+  title: Fix NrNtnRlcAm 18-bit wire format, segment m_pollSn, overlapping re-segmentation,
+    and X2 SN transfer
+  spec_refs:
+  - 3GPP TS 38.322 Sec. 5.2.3.2.2
+  - 3GPP TS 38.322 Sec. 6.2.2.4
+  files:
+  - contrib/nr/model/ntn/nr-ntn-rlc-am.cc
+  - contrib/nr/model/nr-gnb-rrc.cc
+  test_suites:
+  - nr-ntn-phase2
+  depends_on:
+  - nr-m0-01
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m1-03
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 11
+  title: Fix 18-bit PDCP reserved bit, SetStatus() reordering state, X2 18-bit SN,
+    and DiscardTimer==0
+  spec_refs:
+  - 3GPP TS 38.323 Sec. 5.1.2
+  - 3GPP TS 38.323 Sec. 5.4
+  - 3GPP TS 38.323 Sec. 6.2.2.2
+  files:
+  - contrib/nr/model/nr-pdcp-header.cc
+  - contrib/nr/model/nr-pdcp.cc
+  - contrib/nr/model/nr-epc-x2-header.cc
+  test_suites:
+  - nr-ntn-phase2
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m1-04
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 12
+  title: Apply OLLA SINR offset in dB before AMC lookup instead of raw MCS index addition
+  spec_refs:
+  - 3GPP TS 38.214 Table 5.1.3.1
+  files:
+  - contrib/nr/model/nr-mac-scheduler-ns3.cc
+  test_suites:
+  - nr-ntn-phase2
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m1-05
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 13
+  title: Fix RACH Msg4 contention resolution timer start (after Msg3) and verify 48-bit
+    LCID 62 MAC CE
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.1.5
+  - 3GPP TS 38.321 Sec. 6.1.3.3
+  files:
+  - contrib/nr/model/nr-ue-mac.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m1-06
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 14
+  title: Include orbital gravitational acceleration term in NrNtnDopplerModel Doppler
+    rate
+  spec_refs:
+  - 3GPP TR 38.821
+  files:
+  - contrib/nr/model/ntn/nr-ntn-doppler-model.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m1-07
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: 15
+  title: Fix Band n256 frequencies, TR 38.821 EIRP/antenna presets, and 30 GHz feeder
+    rain model wiring
+  spec_refs:
+  - 3GPP TS 38.101-5 Table 5.2-1
+  - 3GPP TR 38.821 Table 6.1.1.1-2
+  files:
+  - contrib/nr/helper/ntn/nr-ntn-terminal-presets.cc
+  - contrib/nr/helper/ntn/nr-ntn-helper.cc
+  test_suites:
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m1-cal
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: TR 38.821 Sec. 6.1.1 static DL/UL coupling loss and SINR CDF calibration
+    (+/- 0.3 dB)
+  spec_refs:
+  - 3GPP TR 38.821 Sec. 6.1.1
+  files:
+  - contrib/nr/test/ntn/
+  test_suites:
+  - nr-ntn-payload-architecture
+  depends_on:
+  - nr-m1-07
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-01
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 9
+  title: Fix k0, Msg3, HARQ-ACK scheduling delays, NPUSCH F2 tone indices, and NTN
+    +K_offset
+  spec_refs:
+  - 3GPP TS 36.213 Tables 16.4.2-1/2
+  - 3GPP TS 36.213 Table 16.5.1.1-1
+  files:
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  test_suites:
+  - nb-iot-system
+  depends_on:
+  - nbiot-m0-02
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-02
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 10
+  title: Enforce 12-tone multiples and cell-common Format 0/1 in NPRACH CE parameters
+  spec_refs:
+  - 3GPP TS 36.331 NPRACH-Parameters-NB-r13
+  files:
+  - contrib/nb-iot/model/nb-iot-common.cc
+  test_suites:
+  - nb-iot-tables-and-error
+  depends_on:
+  - nbiot-m0-03
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-03
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 11
+  title: Fix kUlTbsTable[8][7]=1384 and distinguish single-tone MCS 0..10 Table 16.5.1.2-1
+  spec_refs:
+  - 3GPP TS 36.213 Sec. 16.5.1.2
+  files:
+  - contrib/nb-iot/model/nb-iot-common.cc
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  test_suites:
+  - nb-iot-tables-and-error
+  depends_on:
+  - nbiot-m0-01
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-04
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 12
+  title: Cap NB-IoT HARQ processes to 1..2 and fix timeout expiry, grant leak, and
+    empty-queue stalls
+  spec_refs:
+  - 3GPP TS 36.213
+  - 3GPP TS 36.321
+  files:
+  - contrib/nb-iot/model/nb-iot-harq.cc
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  test_suites:
+  - nb-iot-harq-and-energy
+  - nb-iot-system
+  depends_on:
+  - nbiot-m0-02
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-05
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 13
+  title: Remove wideband OFDM self-ICI from single-tone UL and fix HARQ vs repetition
+    gain inversion
+  spec_refs:
+  - 3GPP TS 36.211
+  - 3GPP TR 45.820
+  files:
+  - contrib/nb-iot/model/nb-iot-error-model.cc
+  test_suites:
+  - nb-iot-tables-and-error
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-06
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 14
+  title: Enforce HD-FDD Type B RX->TX 1 ms guard, fix dynamic frequency AddRx, and
+    clear eNB TX stuck state
+  spec_refs:
+  - 3GPP TS 36.211
+  files:
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  test_suites:
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-07
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 15
+  title: Remove RA cheats (Msg1 IMSI leak, RA-RNTI, RAR TAC/UL grant, Msg4 contention
+    resolution + HARQ)
+  spec_refs:
+  - 3GPP TS 36.321 Sec. 5.1
+  files:
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  test_suites:
+  - nb-iot-system
+  depends_on:
+  - nbiot-m0-01
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-08
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 16
+  title: Forbid cell reselection in RRC_CONNECTED, sync RRC/MAC state, and rebind
+    NbIotNtnModel on reselection
+  spec_refs:
+  - 3GPP TS 36.300
+  - 3GPP TS 36.331
+  files:
+  - contrib/nb-iot/model/nb-iot-rrc.cc
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  - contrib/nb-iot/helper/nb-iot-helper.cc
+  test_suites:
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-09
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 17
+  title: Start PSM T3412 concurrently with T3324, transmit Periodic TAU, and fix RRC_SUSPENDED
+    transitions
+  spec_refs:
+  - 3GPP TS 24.301 Sec. 5.5.3.2.2
+  files:
+  - contrib/nb-iot/model/nb-iot-rrc.cc
+  - contrib/nb-iot/model/nb-iot-common.h
+  test_suites:
+  - nb-iot-harq-and-energy
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-10
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 18
+  title: Fix eDRX minimum cycle/PTW defaults (20.48 s / 2.56 s) and align eNB paging
+    retry horizon
+  spec_refs:
+  - 3GPP TS 24.008 Table 10.5.5.32
+  - 3GPP TS 36.304 Sec. 7.3
+  files:
+  - contrib/nb-iot/model/nb-iot-rrc.cc
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  test_suites:
+  - nb-iot-harq-and-energy
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-11
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 19
+  title: Fix 5 Rel-17 IoT-NTN violations (T317/K_mac, Coriolis/driftVariant, TA Tx
+    time, 256 ms cap, link budget)
+  spec_refs:
+  - 3GPP TR 36.763
+  - 3GPP TS 36.331
+  - 3GPP TR 38.821
+  files:
+  - contrib/nb-iot/model/nb-iot-ntn-model.cc
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  - contrib/nb-iot/model/nb-iot-common.cc
+  - contrib/nb-iot/helper/nb-iot-helper.cc
+  test_suites:
+  - nb-iot-ntn-model
+  - nb-iot-system
+  depends_on:
+  - nbiot-m0-05
+  - nbiot-m0-06
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-12
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: 20
+  title: Fix energy model (battery depletion cutoff, power-dependent TX current, NPDCCH/RAR/PTW
+    RX accounting)
+  spec_refs:
+  - 3GPP TR 45.820
+  files:
+  - contrib/nb-iot/model/nb-iot-energy-model.cc
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  test_suites:
+  - nb-iot-harq-and-energy
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m1-cal
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: null
+  title: TR 36.763 / TR 45.820 NB-IoT NTN link budget, MCL, and battery-life calibration
+  spec_refs:
+  - 3GPP TR 36.763
+  - 3GPP TR 45.820
+  files:
+  - contrib/nb-iot/test/
+  test_suites:
+  - nb-iot-ntn-model
+  - nb-iot-harq-and-energy
+  depends_on:
+  - nbiot-m1-11
+  - nbiot-m1-12
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m1-01
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 11
+  title: Fix CE Mode A/B repetition sets (add 192/384/768/1536) and MPDCCH R_max caps
+    (16/256)
+  spec_refs:
+  - 3GPP TS 36.213 Tables 7.1.11-1/2
+  - 3GPP TS 36.213 Tables 9.1.5-1a/1b
+  files:
+  - contrib/emtc/model/emtc-common.cc
+  - contrib/emtc/model/emtc-scheduler.cc
+  test_suites:
+  - emtc
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m1-02
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 12
+  title: Fix frequency hopping formula, Cat-M2 4-NB hop stride, broadcast retuning
+    clobber, and post-gap NB
+  spec_refs:
+  - 3GPP TS 36.211 Sec. 6.2.7
+  - 3GPP TS 36.211 Sec. 6.4.1
+  files:
+  - contrib/emtc/model/emtc-common.cc
+  - contrib/emtc/model/emtc-ue-phy.cc
+  - contrib/emtc/model/emtc-error-model.cc
+  - contrib/emtc/model/emtc-scheduler.cc
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on:
+  - emtc-m0-01
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m1-03
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 13
+  title: Fix instantaneous EndRx interference integration and stop hiding same-eNB
+    self-collisions
+  spec_refs:
+  - 3GPP TS 36.211
+  files:
+  - contrib/emtc/model/emtc-spectrum-phy.cc
+  test_suites:
+  - emtc
+  depends_on:
+  - emtc-m0-05
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m1-04
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 14
+  title: Fix residual TA ISI formula factor (1 - alpha instead of 1 - 2*alpha)
+  spec_refs:
+  - 3GPP TR 36.763
+  files:
+  - contrib/emtc/model/emtc-error-model.cc
+  test_suites:
+  - emtc-ntn
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m1-05
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 15
+  title: Fix 5 eMTC NTN physics/timing errors (K_mac regen GEO, gravity accel, DL
+    Doppler, 40 ms gap, inclination)
+  spec_refs:
+  - 3GPP TR 36.763
+  - 3GPP TS 36.213
+  files:
+  - contrib/emtc/model/emtc-mac.cc
+  - contrib/emtc/model/emtc-ntn-model.cc
+  - contrib/emtc/model/emtc-ue-phy.cc
+  - contrib/emtc/helper/emtc-ntn-helper.cc
+  test_suites:
+  - emtc-ntn
+  depends_on:
+  - emtc-m0-08
+  - emtc-m0-09
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m1-06
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: 16
+  title: Fix RACH/MAC/SIB1-BR violations (Msg3/4 contention, RAR TA, granted BSR,
+    stale BSR deduction, SIB2 split)
+  spec_refs:
+  - 3GPP TS 36.321 Sec. 5.1
+  - 3GPP TS 36.321 Sec. 5.4.4
+  - 3GPP TS 36.331
+  files:
+  - contrib/emtc/model/emtc-enb-phy.cc
+  - contrib/emtc/model/emtc-mac.cc
+  - contrib/emtc/model/emtc-control-messages.h
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on:
+  - emtc-m0-07
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m1-cal
+  milestone: M1
+  severity: P1
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: null
+  title: TR 36.763 / TR 36.888 eMTC NTN coupling loss, MCL, and CE Mode A/B calibration
+  spec_refs:
+  - 3GPP TR 36.763
+  - 3GPP TR 36.888
+  files:
+  - contrib/emtc/test/
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on:
+  - emtc-m1-05
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m2-incomplete
+  milestone: M2
+  severity: P1
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#3
+  issue_item: null
+  title: Resolve NR NTN dead attributes (K_mac, T304/T301/T311, T430), SIB19 RRC,
+    closed-loop TA, and ICI/RLC/PDCP gaps
+  spec_refs:
+  - 3GPP TS 38.213
+  - 3GPP TS 38.321
+  - 3GPP TS 38.322
+  - 3GPP TS 38.323
+  - 3GPP TS 38.331
+  files:
+  - contrib/nr/model/
+  - contrib/nr/helper/ntn/
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  - nr-ntn-payload-architecture
+  - nr-ntn-f1-split
+  depends_on:
+  - nr-m1-cal
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m2-rel17
+  milestone: M2
+  severity: P1
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#2
+  issue_item: null
+  title: Implement Rel-17 NR NTN core features (K_offset,UE, NTN DRX, Idle reselection,
+    TA Report CE, Keplerian SIB19, UL Rep)
+  spec_refs:
+  - 3GPP TS 38.213
+  - 3GPP TS 38.304
+  - 3GPP TS 38.321
+  - 3GPP TS 38.331
+  files:
+  - contrib/nr/model/
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  - nr-ntn-cho-group-ho
+  depends_on:
+  - nr-m2-incomplete
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m2-incomplete
+  milestone: M2
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#1
+  issue_item: null
+  title: Resolve NB-IoT incomplete items (Deployment mode, fast fading, UL FDMA, feeder
+    RF, dl-Bitmap-NB, EnbRrc)
+  spec_refs:
+  - 3GPP TS 36.211
+  - 3GPP TS 36.213
+  - 3GPP TR 36.763
+  files:
+  - contrib/nb-iot/model/
+  - contrib/nb-iot/helper/
+  test_suites:
+  - nb-iot-tables-and-error
+  - nb-iot-ntn-model
+  - nb-iot-system
+  depends_on:
+  - nbiot-m1-cal
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m2-rel17
+  milestone: M2
+  severity: P1
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#3
+  issue_item: null
+  title: Implement NB-IoT RLC AM, PDCP/ROHC, NPDCCH search space, CIoT/RAI, and Rel-17
+    GNSS validity/gap
+  spec_refs:
+  - 3GPP TS 36.322
+  - 3GPP TS 36.323
+  - 3GPP TS 36.331
+  - 3GPP TR 36.763
+  files:
+  - contrib/nb-iot/model/
+  test_suites:
+  - nb-iot-harq-and-energy
+  - nb-iot-ntn-model
+  - nb-iot-system
+  depends_on:
+  - nbiot-m2-incomplete
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m2-incomplete
+  milestone: M2
+  severity: P1
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#3
+  issue_item: null
+  title: Resolve eMTC incomplete items (RLC AM, MAC framing, C-DRX/eDRX H-SFN/PO,
+    feeder RF, fast fading/Bessel beam)
+  spec_refs:
+  - 3GPP TS 36.321
+  - 3GPP TS 36.322
+  - 3GPP TS 36.304
+  - 3GPP TR 36.763
+  files:
+  - contrib/emtc/model/
+  - contrib/emtc/helper/
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on:
+  - emtc-m1-cal
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m2-rel17
+  milestone: M2
+  severity: P1
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#1
+  issue_item: null
+  title: Implement eMTC PDCP/ROHC, Connected-Mode HO/NTN CHO, MPDCCH search space,
+    UL PC, and Rel-17 GNSS gap
+  spec_refs:
+  - 3GPP TS 36.323
+  - 3GPP TS 36.331 Sec. 5.3.5.4
+  - 3GPP TS 36.213 Sec. 9.1.5
+  - 3GPP TR 36.763
+  files:
+  - contrib/emtc/model/
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on:
+  - emtc-m2-incomplete
+  status: open
+  commit: null
+  audit_status: pending
+- id: nr-m3-rel18-19
+  milestone: M3
+  severity: P2
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#2
+  issue_item: null
+  title: Implement Rel-18/19 NR NTN (FR2 beam mgmt, CondEventD2, LTM, multi-hop ISL
+    routing, S&F, real F1AP/NR-U)
+  spec_refs:
+  - 3GPP TS 38.101-5
+  - 3GPP TS 38.300 Rel-19
+  - 3GPP TS 38.473
+  - 3GPP TS 38.425
+  files:
+  - contrib/nr/model/
+  - contrib/aerospace/model/
+  test_suites:
+  - nr-ntn-cho-group-ho
+  - nr-ntn-payload-architecture
+  - nr-ntn-f1-split
+  - aerospace-phase3
+  depends_on:
+  - nr-m2-rel17
+  status: open
+  commit: null
+  audit_status: pending
+- id: nbiot-m3-rel18
+  milestone: M3
+  severity: P2
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#3
+  issue_item: null
+  title: Implement Rel-15/16/18 NB-IoT extensions (EDT, PUR, Multi-TB, WUS, 16-QAM,
+    Regenerative ISL, Store-and-Forward)
+  spec_refs:
+  - 3GPP TS 36.300
+  - 3GPP TS 36.331
+  files:
+  - contrib/nb-iot/model/
+  test_suites:
+  - nb-iot-ntn-model
+  - nb-iot-system
+  depends_on:
+  - nbiot-m2-rel17
+  status: open
+  commit: null
+  audit_status: pending
+- id: emtc-m3-rel16-18
+  milestone: M3
+  severity: P2
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#1
+  issue_item: null
+  title: Implement Rel-14/15/16/18 eMTC extensions (VoLTE/SPS, MWUS/GWUS, EDT, PUR,
+    Multi-TB, Sub-PRB, S&F)
+  spec_refs:
+  - 3GPP TS 36.213
+  - 3GPP TS 36.321
+  - 3GPP TS 36.331
+  files:
+  - contrib/emtc/model/
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on:
+  - emtc-m2-rel17
+  status: open
+  commit: null
+  audit_status: pending

@@ -50,6 +50,32 @@ def now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+_CCACHE_WRITABLE: bool | None = None
+
+
+def _is_ccache_dir_writable() -> bool:
+    global _CCACHE_WRITABLE
+    if _CCACHE_WRITABLE is not None:
+        return _CCACHE_WRITABLE
+    cache_dir = Path(
+        os.environ.get("CCACHE_DIR")
+        or (
+            Path.home() / "Library" / "Caches" / "ccache"
+            if sys.platform == "darwin"
+            else Path.home() / ".cache" / "ccache"
+        )
+    )
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        probe = cache_dir / f".ntn_gate_probe_{os.getpid()}"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        _CCACHE_WRITABLE = True
+    except OSError:
+        _CCACHE_WRITABLE = False
+    return _CCACHE_WRITABLE
+
+
 def run_cmd(
     cmd: list[str],
     cwd: Path,
@@ -58,6 +84,14 @@ def run_cmd(
 ) -> dict[str, Any]:
     t0 = time.monotonic()
     merged_env = os.environ.copy()
+    # Maximize ccache hit rate across /Users/jeon/sw-projects/ns3 and /tmp/wt-ns3-ntn/*
+    merged_env.setdefault("CCACHE_NOHASHDIR", "1")
+    merged_env.setdefault("CCACHE_BASEDIR", "/")
+    if not _is_ccache_dir_writable():
+        tmp_cc = Path("/tmp/ns3-ccache-tmp")
+        tmp_cc.mkdir(parents=True, exist_ok=True)
+        merged_env.setdefault("CCACHE_TEMPDIR", str(tmp_cc))
+        merged_env.setdefault("CCACHE_READONLY", "1")
     if env:
         merged_env.update(env)
     try:
@@ -517,13 +551,25 @@ def cmd_test_lock(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+def worktree_configure_args(workdir: Path, repo_name: str) -> list[str]:
+    if workdir.resolve() == DEFAULT_ROOT.resolve() or repo_name == "ns3":
+        return ["--enable-examples", "--enable-tests"]
+    mods = "nr,aerospace" if repo_name == "nr" else repo_name
+    return ["--enable-tests", f"--enable-modules={mods}"]
+
+
 # ---------------------------------------------------------------------------
 # Subcommand: red-verify
 # ---------------------------------------------------------------------------
 def cmd_red_verify(args: argparse.Namespace) -> dict[str, Any]:
     workdir = Path(args.workdir).resolve()
     ledger = load_ledger(Path(args.ledger))
-    cfg = ensure_configured(workdir)
+    req_mods = ["nr", "aerospace"] if args.repo == "nr" else ([args.repo] if args.repo != "ns3" else [])
+    cfg = ensure_configured(
+        workdir,
+        configure_args=worktree_configure_args(workdir, args.repo),
+        required_modules=req_mods,
+    )
     if not cfg["pass"]:
         return {"command": "red-verify", "pass": False, "configure": cfg}
 
@@ -566,8 +612,8 @@ def run_nr_standalone_matrix(workdir: Path, ledger: dict[str, Any]) -> dict[str,
     nr_src = workdir / "contrib" / "nr"
     matrix_cfg = ledger["build_matrix"]["nr_standalone"]
     try:
-        # Shared local clone into /tmp so sandboxed runs never touch parent .git/worktrees
-        rc, _, err = git(["clone", "--shared", "--no-tags", str(workdir), str(wt_dir)], tmp_base)
+        # Shared local clone from DEFAULT_ROOT into /tmp (avoids chained alternates and parent .git writes)
+        rc, _, err = git(["clone", "--shared", "--no-tags", str(DEFAULT_ROOT), str(wt_dir)], tmp_base)
         if rc != 0:
             return {"pass": False, "error": f"Failed to create matrix clone: {err}"}
 
@@ -691,8 +737,13 @@ def cmd_module_gate(args: argparse.Namespace) -> dict[str, Any]:
 
     # 5. Configure + Build
     if not args.skip_build:
-        req_mods = [args.repo] if args.repo != "ns3" else []
-        cfg = ensure_configured(workdir, force=args.reconfigure, required_modules=req_mods)
+        req_mods = ["nr", "aerospace"] if args.repo == "nr" else ([args.repo] if args.repo != "ns3" else [])
+        cfg = ensure_configured(
+            workdir,
+            configure_args=worktree_configure_args(workdir, args.repo),
+            force=args.reconfigure,
+            required_modules=req_mods,
+        )
         checks["configure"] = cfg
         if not cfg["pass"]:
             all_pass = False

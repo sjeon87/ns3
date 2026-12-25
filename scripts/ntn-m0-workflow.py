@@ -48,9 +48,11 @@ EXPLICIT_ITEM_IDS = set(cfg_args.get("item_ids", []) or [])
 MAX_ITEMS_PER_REPO = int(cfg_args.get("max_items_per_repo", 1))
 MAX_GATE_RETRIES = int(cfg_args.get("max_gate_retries", 3))
 MAX_AUDIT_RETRIES = int(cfg_args.get("max_audit_retries", 2))
-MAX_TOKENS_PER_ITEM = int(cfg_args.get("max_tokens_per_item", 4_000_000))
-MAX_SECONDS_PER_ITEM = int(cfg_args.get("max_seconds_per_item", 1800))
+MAX_TOKENS_PER_ITEM = int(cfg_args.get("max_tokens_per_item", 15_000_000))
+MAX_SECONDS_PER_ITEM = int(cfg_args.get("max_seconds_per_item", 2400))
 CHECK_NR_MATRIX = bool(cfg_args.get("check_nr_matrix", True))
+RESUME_EXISTING = bool(cfg_args.get("resume_existing_branches", False))
+INCLUDE_NEEDS_HUMAN = bool(cfg_args.get("include_needs_human", False))
 DRY_RUN = bool(cfg_args.get("dry_run", False))
 
 LEDGER_LOCK = asyncio.Lock()
@@ -140,7 +142,7 @@ async def update_ledger_item(item_id: str, updates: dict) -> None:
 # ---------------------------------------------------------------------------
 # Isolated Sandbox-Safe Workspace Lifecycle per Repo Worker (/tmp/wt-ns3-ntn)
 # ---------------------------------------------------------------------------
-async def setup_item_worktree(repo: str, item: dict, ledger: dict) -> tuple[Path, Path, str]:
+async def setup_item_worktree(repo: str, item: dict, ledger: dict) -> tuple[Path, Path, str, str | None]:
     wt_cfg = ledger["convergence_policy"].get("worktree_root", "/tmp/wt-ns3-ntn")
     wt_base = Path(wt_cfg) if Path(wt_cfg).is_absolute() else (ROOT / wt_cfg).resolve()
     wt_base.mkdir(parents=True, exist_ok=True)
@@ -154,6 +156,19 @@ async def setup_item_worktree(repo: str, item: dict, ledger: dict) -> tuple[Path
     if wt_dir.exists():
         shutil.rmtree(wt_dir, ignore_errors=True)
 
+    # Check whether an existing agent branch has >=2 commits ahead of base_branch (Red + Green)
+    resume_red_sha: str | None = None
+    if RESUME_EXISTING:
+        rc_ref, _, _ = await run_shell(["git", "-C", str(sub_main), "rev-parse", "--verify", f"refs/heads/{branch_name}"], ROOT)
+        if rc_ref == 0:
+            rc_list, rev_out, _ = await run_shell(
+                ["git", "-C", str(sub_main), "rev-list", "--reverse", f"{base_branch}..{branch_name}"],
+                ROOT,
+            )
+            commits = [c.strip() for c in rev_out.splitlines() if c.strip()] if rc_list == 0 else []
+            if len(commits) >= 2:
+                resume_red_sha = commits[0]
+
     # Local --shared clones under /tmp keep .git completely inside /tmp so sandboxed
     # workflow agents can build, test, and commit with zero parent .git/modules writes.
     rc, _, err = await run_shell(["git", "clone", "--shared", "--no-tags", str(ROOT), str(wt_dir)], wt_base)
@@ -163,16 +178,21 @@ async def setup_item_worktree(repo: str, item: dict, ledger: dict) -> tuple[Path
     target_sub_wt = wt_dir / sub_rel
     if target_sub_wt.exists():
         shutil.rmtree(target_sub_wt)
+    clone_branch = branch_name if resume_red_sha else base_branch
     rc, _, err = await run_shell(
-        ["git", "clone", "--shared", "--no-tags", "--branch", base_branch, str(sub_main), str(target_sub_wt)],
+        ["git", "clone", "--shared", "--no-tags", "--branch", clone_branch, str(sub_main), str(target_sub_wt)],
         wt_dir,
     )
     if rc != 0:
         raise RuntimeError(f"Failed cloning submodule {sub_main} into {target_sub_wt}: {err}")
 
-    rc, _, err = await run_shell(["git", "checkout", "-B", branch_name], target_sub_wt)
-    if rc != 0:
-        raise RuntimeError(f"Failed creating branch {branch_name}: {err}")
+    if resume_red_sha:
+        # Ensure base_branch ref also exists locally inside the resumed clone for git diff
+        await run_shell(["git", "fetch", str(sub_main), f"{base_branch}:refs/heads/{base_branch}"], target_sub_wt)
+    else:
+        rc, _, err = await run_shell(["git", "checkout", "-B", branch_name], target_sub_wt)
+        if rc != 0:
+            raise RuntimeError(f"Failed creating branch {branch_name}: {err}")
 
     # NR requires contrib/aerospace present for full NTN tests
     if repo == "nr":
@@ -186,7 +206,7 @@ async def setup_item_worktree(repo: str, item: dict, ledger: dict) -> tuple[Path
         if rc != 0:
             raise RuntimeError(f"Failed cloning aerospace into {aero_wt}: {err}")
 
-    return wt_dir, target_sub_wt, branch_name
+    return wt_dir, target_sub_wt, branch_name, resume_red_sha
 
 
 async def sync_and_cleanup_worktree(repo: str, wt_dir: Path, sub_wt: Path, branch_name: str, ledger: dict) -> bool:
@@ -201,7 +221,10 @@ async def sync_and_cleanup_worktree(repo: str, wt_dir: Path, sub_wt: Path, branc
         fetched = rc == 0
         if not fetched:
             log(f"[{repo}] Warning: failed fetching {branch_name} back into {sub_main}: {err}")
-    shutil.rmtree(wt_dir, ignore_errors=True)
+    if fetched:
+        shutil.rmtree(wt_dir, ignore_errors=True)
+    else:
+        log(f"[{repo}] Preserving {wt_dir} because branch fetch failed")
     return fetched
 
 
@@ -218,48 +241,95 @@ async def run_atomic_item(item: dict, ledger: dict) -> dict:
     log(f"[{item_id}] Starting atomic loop ({repo} / {item['issue']} #{item.get('issue_item')})")
     await update_ledger_item(item_id, {"status": "in_progress"})
 
-    wt_dir, sub_wt, branch_name = await setup_item_worktree(repo, item, ledger)
+    wt_dir, sub_wt, branch_name, resume_red_sha = await setup_item_worktree(repo, item, ledger)
     manifest_dir = Path(tempfile.mkdtemp(prefix=f"ntn-lock-{item_id}-"))
     lock_manifest = manifest_dir / "test-lock.json"
 
     async def execute_inner(scope) -> dict:
-        # 1. SPEC-LOCK (Red Agent)
-        red_prompt = (
-            f"SPEC-LOCK (TDD Red) for {item_id} in isolated worktree {wt_dir}.\n"
-            f"Target submodule path: {sub_wt} (branch {branch_name}).\n"
-            f"Issue: {item['issue']} item #{item.get('issue_item')}: {item['title']}\n"
-            f"3GPP References: {spec_refs_str}\n"
-            f"Affected production files (READ ONLY for you): {files_str}\n\n"
-            "STRICT RULES:\n"
-            "1. You may ONLY create or edit files under `test/` inside the target submodule.\n"
-            "2. DO NOT edit any file under `model/`, `helper/`, or `CMakeLists.txt` (except adding a new test file to TEST_SOURCES if required).\n"
-            "3. Follow ns-3 AGENTS.md style: ASCII-only in comments/Doxygen, Javadoc /** ... */ with @ tags.\n"
-            "4. Write a concise, deterministic unit/system test reproducing the exact 3GPP violation.\n"
-            f"5. Verify TDD Red by running:\n"
-            f"   python3 {GATE_SCRIPT} --workdir {wt_dir} red-verify --repo {repo} --suite {primary_suite}\n"
-            "   It MUST return pass=true (build succeeds AND target test fails).\n"
-            "6. Commit your test on the current agent branch (present-tense imperative, <=72 chars, no body). NEVER push to main.\n"
-            "7. Return the JSON result via finish."
-        )
-        red_res = await agent(red_prompt, schema=RED_SCHEMA, role=f"Red {item_id}")
-        if red_res["status"] != "ready":
-            return {"outcome": "needs_human", "reason": f"Red agent {red_res['status']}: {red_res['summary']}"}
+        base_branch = ledger["repos"][repo]["integration_branch"]
+        _, base_sha_out, _ = await run_shell(["git", "rev-parse", base_branch], sub_wt)
+        base_sha = base_sha_out.strip()
 
-        # Deterministic TDD Red verification + Immutable Test Lock capture
-        red_suite = red_res["suite"]
-        red_gate = await run_gate(["red-verify", "--repo", repo, "--suite", red_suite], wt_dir)
-        if not red_gate.get("pass"):
-            return {"outcome": "needs_human", "reason": f"Red gate failed to confirm failing test: {red_gate.get('reason')}"}
+        already_implemented = False
+        if resume_red_sha:
+            # Verify resumed branch respects Red test-only + Green no-test-edit invariants
+            _, red_changed_out, _ = await run_shell(["git", "diff", "--name-only", f"{base_sha}..{resume_red_sha}"], sub_wt)
+            illegal_red = [
+                f for f in red_changed_out.splitlines() if f and not (f.startswith("test/") or f == "CMakeLists.txt")
+            ]
+            _, green_test_touch, _ = await run_shell(["git", "diff", "--name-only", f"{resume_red_sha}..HEAD", "--", "test/"], sub_wt)
+            if illegal_red or green_test_touch.strip():
+                return {
+                    "outcome": "needs_human",
+                    "reason": f"Resumed branch violated test boundaries (illegal_red={illegal_red}, green_test_touch={green_test_touch.strip()})",
+                }
+            red_sha = resume_red_sha
+            red_suite = primary_suite
+            lock_rec = await run_gate(
+                ["test-lock", "--repo", repo, "--manifest", str(lock_manifest), "--mode", "record"],
+                wt_dir,
+            )
+            if not lock_rec.get("pass"):
+                return {"outcome": "needs_human", "reason": f"Failed to record resumed test lock: {lock_rec}"}
+            already_implemented = True
+            log(f"[{item_id}] Resuming existing branch {branch_name} at Gate + Auditor (red_sha={red_sha[:10]})")
+        else:
+            # 1. SPEC-LOCK (Red Agent)
+            red_prompt = (
+                f"SPEC-LOCK (TDD Red) for {item_id} in isolated worktree {wt_dir}.\n"
+                f"Target submodule path: {sub_wt} (branch {branch_name}).\n"
+                f"Issue: {item['issue']} item #{item.get('issue_item')}: {item['title']}\n"
+                f"3GPP References: {spec_refs_str}\n"
+                f"Affected production files (READ ONLY for you): {files_str}\n\n"
+                "STRICT RULES:\n"
+                "1. You may ONLY create or edit files under `test/` inside the target submodule.\n"
+                "2. DO NOT edit any file under `model/`, `helper/`, or `CMakeLists.txt` (except adding a new test file to TEST_SOURCES if required).\n"
+                "3. Follow ns-3 AGENTS.md style: ASCII-only in comments/Doxygen, Javadoc /** ... */ with @ tags.\n"
+                "4. Read the affected production files first to confirm the exact bug, then write a concise, deterministic test in `test/` reproducing the 3GPP violation.\n"
+                "   Prefer adding a focused TestCase to the existing test suite so no CMakeLists.txt edit is needed.\n"
+                "   Ensure your test cleans up ns-3 objects (`Dispose()` / `Simulator::Destroy()`) via RAII before stack mocks go out of scope so assertion failures exit cleanly without SIGSEGV.\n"
+                f"5. Verify TDD Red by running:\n"
+                f"   python3 {GATE_SCRIPT} --workdir {wt_dir} red-verify --repo {repo} --suite {primary_suite}\n"
+                "   It MUST return pass=true (build succeeds AND target test fails cleanly with exit code 1, NOT SIGSEGV).\n"
+                "   If running `./ns3` directly, set `CCACHE_TEMPDIR=/tmp/ns3-ccache-tmp CCACHE_READONLY=1`.\n"
+                "6. NEVER run `lldb` or `gdb` (they hang indefinitely in the macOS sandbox); diagnose failures with `test-runner --suite=... --verbose` or `NS_LOG`.\n"
+                f"7. Commit your test in {sub_wt} on branch {branch_name} (present-tense imperative, <=72 chars, no body). NEVER push to main.\n"
+                "8. Return the JSON result via finish."
+            )
+            red_res = await agent(red_prompt, schema=RED_SCHEMA, role=f"Red {item_id}")
+            if red_res["status"] != "ready":
+                return {"outcome": "needs_human", "reason": f"Red agent {red_res['status']}: {red_res['summary']}"}
 
-        lock_rec = await run_gate(
-            ["test-lock", "--repo", repo, "--manifest", str(lock_manifest), "--mode", "record"],
-            wt_dir,
-        )
-        if not lock_rec.get("pass"):
-            return {"outcome": "needs_human", "reason": f"Failed to record test lock: {lock_rec}"}
+            # Auto-commit if Red Agent left clean test-only edits uncommitted
+            _, dirty_red, _ = await run_shell(["git", "status", "--porcelain"], sub_wt)
+            if dirty_red.strip():
+                await run_shell(["git", "add", "test", "CMakeLists.txt"], sub_wt)
+                await run_shell(["git", "commit", "-m", f"{repo}: Add TDD Red test for {item_id}"], sub_wt)
 
-        _, red_sha_out, _ = await run_shell(["git", "rev-parse", "HEAD"], sub_wt)
-        red_sha = red_sha_out.strip()
+            # Verify Red Agent committed and touched ONLY test/ (or CMakeLists.txt)
+            _, red_sha_out, _ = await run_shell(["git", "rev-parse", "HEAD"], sub_wt)
+            red_sha = red_sha_out.strip()
+            if red_sha == base_sha:
+                return {"outcome": "needs_human", "reason": "Red agent made no commit on agent branch"}
+            _, red_changed_out, _ = await run_shell(["git", "diff", "--name-only", f"{base_sha}..{red_sha}"], sub_wt)
+            illegal_red_files = [
+                f for f in red_changed_out.splitlines() if f and not (f.startswith("test/") or f == "CMakeLists.txt")
+            ]
+            if illegal_red_files:
+                return {"outcome": "needs_human", "reason": f"Red agent edited non-test files: {illegal_red_files}"}
+
+            # Deterministic TDD Red verification + Immutable Test Lock capture
+            red_suite = red_res["suite"]
+            red_gate = await run_gate(["red-verify", "--repo", repo, "--suite", red_suite], wt_dir)
+            if not red_gate.get("pass"):
+                return {"outcome": "needs_human", "reason": f"Red gate failed to confirm failing test: {red_gate.get('reason')}"}
+
+            lock_rec = await run_gate(
+                ["test-lock", "--repo", repo, "--manifest", str(lock_manifest), "--mode", "record"],
+                wt_dir,
+            )
+            if not lock_rec.get("pass"):
+                return {"outcome": "needs_human", "reason": f"Failed to record test lock: {lock_rec}"}
 
         # 2. IMPLEMENT (Green Agent) + DETERMINISTIC GATE + ADVERSARIAL AUDIT
         green_standing = (
@@ -272,36 +342,48 @@ async def run_atomic_item(item: dict, ledger: dict) -> dict:
             "1. NEVER modify, weaken, or delete ANY file under `test/` (enforced by Immutable Test Lock).\n"
             "2. Fix the root cause faithfully per 3GPP specifications. No hardcoding, shortcuts, or oracle bypasses.\n"
             "3. Follow ns-3 AGENTS.md: ASCII-only in comments/Doxygen, Javadoc /** ... */ with @ tags.\n"
-            "4. Commit your production fix on the current agent branch (present-tense imperative, <=72 chars, no body).\n"
-            "5. NEVER checkout or push to `main`."
+            f"4. Build and test using `python3 {GATE_SCRIPT} --workdir {wt_dir} module-gate --repo {repo}` (or set `CCACHE_TEMPDIR=/tmp/ns3-ccache-tmp CCACHE_READONLY=1` if running `./ns3` directly).\n"
+            "5. NEVER run `lldb` or `gdb` (hangs indefinitely in macOS sandbox); use `test-runner --suite=... --verbose` or `NS_LOG`.\n"
+            "6. Commit your production fix on the current agent branch (present-tense imperative, <=72 chars, no body).\n"
+            "7. NEVER checkout or push to `main`."
         )
-        green = agent(green_standing, role=f"Green {item_id}")
+        green = None
         try:
             audit_feedback = ""
             for audit_round in range(1, MAX_AUDIT_RETRIES + 1):
                 gate_passed = False
                 last_gate: dict = {}
                 for attempt in range(1, MAX_GATE_RETRIES + 1):
-                    if audit_round == 1 and attempt == 1:
-                        turn_prompt = (
-                            f"Implement the 3GPP-compliant fix for {item_id} so test suite `{red_suite}` "
-                            f"and all baseline suites of `{repo}` pass without touching `test/`."
-                        )
-                    elif attempt == 1 and audit_feedback:
-                        turn_prompt = (
-                            f"Adversarial Auditor rejected the previous fix (round {audit_round - 1}).\n"
-                            f"Address every finding below faithfully without modifying `test/`:\n{audit_feedback}"
-                        )
-                    else:
-                        turn_prompt = (
-                            f"Deterministic Gate FAILED (attempt {attempt - 1}/{MAX_GATE_RETRIES}).\n"
-                            f"Fix all errors below without touching `test/`:\n"
-                            f"{json.dumps(last_gate, indent=2, ensure_ascii=False)[:8000]}"
-                        )
+                    skip_green_turn = already_implemented and audit_round == 1 and attempt == 1
+                    if not skip_green_turn:
+                        if green is None:
+                            green = agent(green_standing, role=f"Green {item_id}")
+                        if audit_round == 1 and attempt == 1:
+                            turn_prompt = (
+                                f"Implement the 3GPP-compliant fix for {item_id} so test suite `{red_suite}` "
+                                f"and all baseline suites of `{repo}` pass without touching `test/`."
+                            )
+                        elif attempt == 1 and audit_feedback:
+                            turn_prompt = (
+                                f"Adversarial Auditor rejected the previous fix (round {audit_round - 1}).\n"
+                                f"Address every finding below faithfully without modifying `test/`:\n{audit_feedback}"
+                            )
+                        else:
+                            turn_prompt = (
+                                f"Deterministic Gate FAILED (attempt {attempt - 1}/{MAX_GATE_RETRIES}).\n"
+                                f"Fix all errors below without touching `test/`:\n"
+                                f"{json.dumps(last_gate, indent=2, ensure_ascii=False)[:8000]}"
+                            )
 
-                    g_res = await green(turn_prompt, schema=GREEN_SCHEMA)
-                    if g_res["status"] != "implemented":
-                        return {"outcome": "needs_human", "reason": f"Green agent {g_res['status']}: {g_res['summary']}"}
+                        g_res = await green(turn_prompt, schema=GREEN_SCHEMA)
+                        if g_res["status"] != "implemented":
+                            return {"outcome": "needs_human", "reason": f"Green agent {g_res['status']}: {g_res['summary']}"}
+
+                        # Ensure any uncommitted production edits are committed before gate/audit diff
+                        _, dirty_green, _ = await run_shell(["git", "status", "--porcelain"], sub_wt)
+                        if dirty_green.strip():
+                            await run_shell(["git", "add", "-A"], sub_wt)
+                            await run_shell(["git", "commit", "-m", f"{repo}: Fix {item_id} per 3GPP spec"], sub_wt)
 
                     gate_cmd = [
                         "module-gate",
@@ -332,13 +414,15 @@ async def run_atomic_item(item: dict, ledger: dict) -> dict:
 
                 # 3. ADVERSARIAL AUDIT (Fresh context — zero shared history with Green Agent)
                 _, diff_text, _ = await run_shell(["git", "diff", f"{red_sha}..HEAD"], sub_wt)
-                _, test_diff, _ = await run_shell(["git", "diff", f"{ledger['repos'][repo]['integration_branch']}..{red_sha}"], sub_wt)
+                _, test_diff, _ = await run_shell(["git", "diff", f"{base_branch}..{red_sha}"], sub_wt)
                 auditor_prompt = (
                     f"ADVERSARIAL 3GPP AUDIT for {item_id} (round {audit_round}/{MAX_AUDIT_RETRIES}).\n"
                     f"Submodule: {sub_wt} | Branch: {branch_name}\n"
                     f"Issue: {item['issue']} item #{item.get('issue_item')}: {item['title']}\n"
                     f"3GPP References: {spec_refs_str}\n\n"
                     "Inspect the Red test diff and Green production diff below (and inspect source files in the worktree as needed).\n"
+                    "The Deterministic Gate has ALREADY built and passed all test suites; if you inspect test output, run `./build/utils/ns3-dev-test-runner-default --suite=<suite> --verbose` directly (do NOT run `./test.py` without `-n`).\n"
+                    "NEVER run `lldb` or `gdb` (hangs in macOS sandbox). Do not modify files.\n"
                     "Reject if you detect ANY of:\n"
                     "- Reward hacking, test-case hardcoding, magic-number bypass, or live oracle shortcut\n"
                     "- Incomplete fix leaving dead attributes or broken edge cases vs the cited 3GPP clause\n"
@@ -373,7 +457,8 @@ async def run_atomic_item(item: dict, ledger: dict) -> dict:
                 "reason": f"Adversarial audit rejected after {MAX_AUDIT_RETRIES} rounds: {audit_feedback}",
             }
         finally:
-            del green
+            if green is not None:
+                del green
 
     try:
         result = await with_budget(
@@ -421,7 +506,8 @@ for it in ledger.get("items", []):
         continue
     if EXPLICIT_ITEM_IDS and it["id"] not in EXPLICIT_ITEM_IDS:
         continue
-    if it.get("status") != "open":
+    allowed_statuses = {"open", "needs_human"} if INCLUDE_NEEDS_HUMAN else {"open"}
+    if it.get("status") not in allowed_statuses:
         continue
     deps = it.get("depends_on") or []
     if not all(status_by_id.get(d) == "verified" for d in deps):

@@ -1,12 +1,16 @@
 [submodule "contrib/nr"]
 	path = contrib/nr
 	url = https://github.com/sjeon87/nr
+	branch = develop
 [submodule "contrib/emtc"]
 	path = contrib/emtc
 	url = https://github.com/sjeon87/emtc
+	branch = develop
 [submodule "contrib/nb-iot"]
 	path = contrib/nb-iot
 	url = https://github.com/sjeon87/nb-iot
+	branch = develop
 [submodule "contrib/aerospace"]
 	path = contrib/aerospace
 	url = https://github.com/sjeon87/aerospace
+	branch = develop

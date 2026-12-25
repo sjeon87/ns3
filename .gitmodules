@@ -4,3 +4,6 @@
 [submodule "contrib/emtc"]
 	path = contrib/emtc
 	url = https://github.com/sjeon87/emtc
+[submodule "contrib/nb-iot"]
+	path = contrib/nb-iot
+	url = https://github.com/sjeon87/nb-iot

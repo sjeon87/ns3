@@ -1642,9 +1642,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 73d82eaa0bad22b823ca18be56bbc52d11ffcb81
+  audit_status: approved
   rationale: NrSpectrumPhy::StartRx() (lines 704-710) adds the incoming signal to
     m_interferenceData/m_interferenceSrs at t_0 for params->duration, scheduling NrInterference::DoSubtractSignalMimo
     at t_0 + duration. When StartRxData() (lines 1354-1365) or StartRxSrs() (lines
@@ -1949,9 +1949,9 @@ items:
   - nr-ntn-payload-architecture
   - nr-ntn-f1-split
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: a1a0067f9f01524b283bde8be9df8204e661de1f
+  audit_status: approved
   rationale: In NrNtnHelper::InstallScenario() (lines 686-700), the loop over all
     gNBs calls relay->AttachUeDevice(ue) for every UE on every satellite's NrNtnTransparentRelay.
     AttachUeDevice() (nr-ntn-transparent-relay.cc:90-104) unconditionally overwrites

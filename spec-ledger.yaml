@@ -1490,3 +1490,697 @@ items:
   status: open
   commit: null
   audit_status: pending
+- id: aerospace-m0-audit-1-aerospace-sgp4-geo-j22-s
+  milestone: M0
+  severity: P0
+  layer: 1
+  repo: aerospace
+  issue: sjeon87/aerospace#1
+  issue_item: null
+  title: Fix 125,000x GEO J22 tesseral resonance scaling error, sign inversion, velocity
+    mismatch, and NaN divergence in AerospaceSgp4MobilityModel
+  spec_refs:
+  - 3GPP TS 38.331 EphemerisInfo-r17
+  - 3GPP TS 38.213 Sec. 4.2
+  - 3GPP TR 38.821 Sec. 6.1.1
+  - 'Vallado / Spacetrack Report #3 SDP4'
+  files:
+  - contrib/aerospace/model/aerospace-sgp4-mobility-model.cc
+  test_suites:
+  - aerospace-phase3
+  depends_on: []
+  status: verified
+  commit: ffee433e9dc945e2b28500923aa25b912eb45fbd
+  audit_status: approved
+- id: aerospace-m0-audit-1-aerospace-p618-ka-rain-u
+  milestone: M0
+  severity: P0
+  layer: 1
+  repo: aerospace
+  issue: sjeon87/aerospace#1
+  issue_item: null
+  title: Fix ITU-R P.838-3 k(f)/alpha(f) fit and missing ITU-R P.618-13 vertical adjustment
+    factor v_0.01 causing 3-22 dB Ka/Q/V-band rain under-prediction
+  spec_refs:
+  - 3GPP TR 38.811 Sec. 6.6.5
+  - ITU-R P.838-3 Table 5
+  - ITU-R P.618-13 Sec. 2.2.1.1
+  files:
+  - contrib/aerospace/model/aerospace-propagation-loss-model.cc
+  test_suites:
+  - aerospace-phase3
+  depends_on: []
+  status: verified
+  commit: 2227167909835b70621bfaf0c1b3955acf5128df
+  audit_status: approved
+- id: aerospace-m0-audit-1-aerospace-geocentric-mob
+  milestone: M0
+  severity: P0
+  layer: 1
+  repo: aerospace
+  issue: sjeon87/aerospace#1
+  issue_item: null
+  title: Override DoSetGeographicPosition/DoSetGeocentricPosition in AerospaceDynamicUeMobilityModel
+    and Copy() in aerospace mobility subclasses
+  spec_refs:
+  - 3GPP TR 38.811 Sec. 6.3
+  - ns-3 GeocentricConstantPositionMobilityModel API contract
+  files:
+  - contrib/aerospace/model/aerospace-dynamic-ue-mobility-model.h
+  - contrib/aerospace/model/aerospace-dynamic-ue-mobility-model.cc
+  - contrib/aerospace/model/aerospace-sgp4-mobility-model.h
+  - contrib/aerospace/model/aerospace-sgp4-mobility-model.cc
+  test_suites:
+  - aerospace-module
+  - aerospace-phase3
+  depends_on: []
+  status: verified
+  commit: 0fd40fd6885df1fbd89074ea78445ba31d198929
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-09-leo-doppler-rx-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Approaching-LEO Doppler propagation-delay contraction causes deterministic
+    NS_FATAL_ERROR crash in NrSpectrumPhy::StartRxDlCtrl and StartRxData
+  spec_refs:
+  - 3GPP TR 38.811 Sec. 6.2.1
+  - 3GPP TR 38.821 Sec. 5.1
+  - 3GPP TS 38.211 Sec. 4.3.2
+  files:
+  - contrib/nr/model/nr-spectrum-phy.cc
+  - contrib/nr/model/nr-gnb-phy.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: verified
+  commit: 042cde5471b9f636767602e091e9ca66783b5615
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-10-gnb-phy-dostart
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrGnbPhy::DoStartSlot() early return on empty m_varTtiAllocInfo silently
+    drops all RARs, UL DCIs, and SRS DCIs on FDD UL carriers during slots 0..K_offset+3
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.1.4
+  - 3GPP TS 38.213 Sec. 8.2
+  - 3GPP TS 38.214 Sec. 6.1.2.1
+  files:
+  - contrib/nr/model/nr-gnb-phy.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: verified
+  commit: 891f646c2292ec7ab7b5726775bb35daf89d5be8
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-11-ue-phy-numerolo
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrUePhy::StartSlot() numerology-change restart ignores m_ntnTa timeline offset,
+    freezing UE DL PHY for T_p and corrupting SfnSf/RxSfnSf/UL phase
+  spec_refs:
+  - 3GPP TS 38.211 Sec. 4.3.1
+  - 3GPP TS 38.213 Sec. 4.2
+  files:
+  - contrib/nr/model/nr-ue-phy.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: verified
+  commit: d2b297fd595203711230031f38db5662046caeea
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-12-spectrum-phy-ta
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrSpectrumPhy::StartRxData and StartRxSrs TA-tolerance deferral overruns
+    NrInterference::DoSubtractSignalMimo, corrupting SINR and crashing multi-UE MIMO
+  spec_refs:
+  - 3GPP TS 38.211 Sec. 4.3.1
+  - 3GPP TS 38.213 Sec. 4.2
+  files:
+  - contrib/nr/model/nr-spectrum-phy.cc
+  - contrib/nr/model/nr-interference.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+- id: nr-m0-audit-1-nr-m0-13-sib19-epochtime
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrGnbPhy::QueueSib19() unconditionally overwrites epochTime=Now() without
+    propagating taCommon drift or honoring m_autoUpdateSib19Ephemeris==false
+  spec_refs:
+  - 3GPP TS 38.331 Sec. 6.3.1 (SIB19, TA-Info-r17, EphemerisInfo-r17)
+  - 3GPP TS 38.213 Sec. 4.2
+  files:
+  - contrib/nr/model/nr-gnb-phy.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: verified
+  commit: 393ed6b4faa3cecc967a1fdfec71b9950bf3cc9a
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-14-ntn-inflight-bs
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: EnableNtnInflightBsrAccounting wipes out legitimate UL/SRB buffers via self-TB
+    subtraction, 4x per-LCG subtraction, and retx double-subtraction
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.4.5
+  - 3GPP TS 38.321 Sec. 5.4.2.1
+  files:
+  - contrib/nr/model/nr-mac-scheduler-ns3.cc
+  - contrib/nr/model/nr-gnb-mac.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: verified
+  commit: d1e4d2160b4d37358ef7c6f56578c89b9e6039fa
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-15-ue-hdfdd-ul-dat
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: UE-side HD-FDD allows simultaneous UL TX (UlData/MSG3/UlSrs) and DL RX (StartRxData/EndRxData)
+    when UE TA diverges from gNB estimate
+  spec_refs:
+  - 3GPP TS 38.213 Sec. 11.1
+  - 3GPP TS 38.101-5
+  - 3GPP TR 38.821 Sec. 7.3.1.2
+  files:
+  - contrib/nr/model/nr-ue-phy.cc
+  - contrib/nr/model/nr-spectrum-phy.cc
+  test_suites:
+  - nr-ntn-phase2
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: verified
+  commit: 22df99978cf61cb72c38a0671cad935e5cc442b4
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-16-mimo-csi-omits-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: MIMO CSI feedback (MimoSignalChunk) omits transparent-payload feeder-link
+    SNR cascade, causing permanent CQI/MCS overshoot and 100% DL BLER collapse
+  spec_refs:
+  - 3GPP TR 38.811 Sec. 6.1.2
+  - 3GPP TR 38.821 Sec. 6.1.1
+  - 3GPP TS 38.214 Sec. 5.2.2.1
+  files:
+  - contrib/nr/model/nr-interference.cc
+  - contrib/nr/model/nr-ue-phy.cc
+  test_suites:
+  - nr-ntn-payload-architecture
+  - nr-ntn-phase2
+  depends_on: []
+  status: verified
+  commit: 93ef246d4883f975a4c136390bdfd5ed46ba7e87
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-17-gnb-rrc-conn-re
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrUeManager::RecvRrcConnectionRequest switch fall-through hits case HANDOVER_JOINING
+    break, permanently zombifying active/reconnecting UE contexts
+  spec_refs:
+  - 3GPP TS 38.331 Sec. 5.3.3.3
+  - 3GPP TS 38.331 Sec. 5.3.3.4
+  files:
+  - contrib/nr/model/nr-gnb-rrc.cc
+  test_suites:
+  - nr-ntn-cho-group-ho
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+- id: nr-m0-audit-1-nr-m0-18-cho-target-fail
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: CHO target execution failure deadlocks source gNB in CONNECTION_RECONFIGURATION
+    and permanently leaks sibling CHO candidate contexts and NC-RACH preambles
+  spec_refs:
+  - 3GPP TS 38.300 Sec. 9.2.3.4
+  - 3GPP TS 38.331 Sec. 5.3.5.8.3
+  - 3GPP TS 38.331 Sec. 5.3.5.13.5
+  files:
+  - contrib/nr/model/nr-gnb-rrc.cc
+  test_suites:
+  - nr-ntn-cho-group-ho
+  depends_on: []
+  status: verified
+  commit: 031dd8e993164eccd36438c1601ea6e36cd862ca
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-19-cho-x2-prep-hol
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: CHO X2 preparation head-of-line deadlock (no TRELOCprep timer) and unconditional
+    NS_ASSERT crash after dynamic ISL NrEpcX2::RemoveX2Interface
+  spec_refs:
+  - 3GPP TS 38.423 Sec. 8.2.1.2
+  - 3GPP TS 38.423 Sec. 8.2.1.3
+  - 3GPP TS 38.300 Sec. 9.2.3.4
+  files:
+  - contrib/nr/model/nr-gnb-rrc.cc
+  - contrib/nr/model/nr-epc-x2.cc
+  test_suites:
+  - nr-ntn-cho-group-ho
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: verified
+  commit: bf50cbea927f558caad103087f206109ea523778
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-20-retarget-ntn-ta
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrUeRrc::RetargetNtnTimingAdvanceToCell leaves source cell m_taCommon and
+    m_ephemeris stale after handover/CHO, breaking post-HO UL sync
+  spec_refs:
+  - 3GPP TS 38.331 Sec. 5.3.5.5.2 (ReconfigurationWithSync, ntn-Config-r17)
+  - 3GPP TS 38.213 Sec. 4.2
+  files:
+  - contrib/nr/model/nr-ue-rrc.cc
+  - contrib/nr/model/ntn/nr-ntn-timing-advance.cc
+  - contrib/nr/model/ntn/nr-ntn-timing-advance.h
+  test_suites:
+  - nr-ntn-cho-group-ho
+  - nr-ntn-timing-sync-test
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: verified
+  commit: b0a18029cbb4e1d49be170d587bab65ea543f16f
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-21-real-rrc-releas
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrGnbRrcProtocolReal::DoSendRrcConnectionRelease lacks IsUeAttachedToGnb
+    and null-SAP guards, killing post-CHO target connections and segfaulting on HANDOVER_JOINING
+  spec_refs:
+  - 3GPP TS 38.331 Sec. 5.3.8.3
+  - 3GPP TS 38.300 Sec. 9.2.3.4
+  files:
+  - contrib/nr/model/nr-rrc-protocol-real-gnb.cc
+  - contrib/nr/model/nr-rrc-protocol-real-gnb.h
+  test_suites:
+  - nr-ntn-cho-group-ho
+  depends_on: []
+  status: verified
+  commit: 00a4f572fde2e1de2bccbfcbeede22e4882890ab
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-22-epc-gnb-update-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrEpcGnbApplication::UpdateS1uEndpoint leaves old socket RecvCallback attached,
+    triggering NS_ASSERT crash on in-flight DL packets during gateway handover
+  spec_refs:
+  - 3GPP TR 38.821 Sec. 7.3
+  - 3GPP TS 38.300
+  files:
+  - contrib/nr/model/nr-epc-gnb-application.cc
+  test_suites:
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: verified
+  commit: 37db850496b7efcfd9b53eb6cc29d9ca65488164
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-23-ntn-helper-shar
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrNtnHelper shares single PropagationLossModel and SpectrumTransmitFilter
+    across DL and UL SpectrumChannels, corrupting intrusive m_next chains and replacing
+    DL pathloss with UL pathloss
+  spec_refs:
+  - 3GPP TR 38.811 Sec. 6.6.1-6.6.4
+  files:
+  - contrib/nr/helper/ntn/nr-ntn-helper.cc
+  test_suites:
+  - nr-ntn-payload-architecture
+  - nr-ntn-f1-split
+  depends_on: []
+  status: verified
+  commit: f59f3e3a1083bba86b4f21b5c123575885e381fd
+  audit_status: approved
+- id: nr-m0-audit-1-nr-m0-24-transparent-mul
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Multi-satellite Transparent mode overwrites every UE feeder SNR callback
+    with the last satellite relay, causing 100% DL blackout (-50 dB SINR) on overhead
+    satellites
+  spec_refs:
+  - 3GPP TR 38.821 Sec. 5.1
+  - 3GPP TR 38.821 Sec. 6.1.1
+  files:
+  - contrib/nr/helper/ntn/nr-ntn-helper.cc
+  - contrib/nr/model/ntn/nr-ntn-transparent-relay.cc
+  test_suites:
+  - nr-ntn-payload-architecture
+  - nr-ntn-f1-split
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+- id: nr-m0-audit-1-nr-m0-25-f1c-proxy-sync-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrNtnF1CProxy synchronous RemoveUe() vs delayed DL RRC crashes Real RRC on
+    UE release, and Ideal RRC bypasses UL F1-C proxy
+  spec_refs:
+  - 3GPP TS 38.473 Sec. 8.3.3
+  - 3GPP TS 38.473 Sec. 8.4.1
+  files:
+  - contrib/nr/model/ntn/nr-ntn-f1-split.cc
+  - contrib/nr/model/ntn/nr-ntn-f1-split.h
+  - contrib/nr/model/nr-rrc-protocol-ideal.cc
+  test_suites:
+  - nr-ntn-f1-split
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+- id: nr-m0-audit-1-nr-m0-26-rlc-max-retx-sy
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Synchronous m_maxRetxReachedCallback() inside NrRlcAm/NrNtnRlcAm DoNotifyTxOpportunity
+    causes heap-use-after-free and UE MAC iterator invalidation
+  spec_refs:
+  - 3GPP TS 38.331 Sec. 5.3.10.3
+  - 3GPP TS 38.322 Sec. 5.3.2
+  files:
+  - contrib/nr/model/nr-rlc-am.cc
+  - contrib/nr/model/ntn/nr-ntn-rlc-am.cc
+  - contrib/nr/model/nr-ue-rrc.cc
+  - contrib/nr/model/nr-ue-mac.cc
+  test_suites:
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+- id: nr-m0-audit-1-nr-m0-27-ntn-rlc-am-miss
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrNtnRlcAm omits m_rlcEntityId tagging and AcceptPduFromPeerEntity(), making
+    ReestablishRxSide() dead code and causing permanent RX blackout on DU switch
+  spec_refs:
+  - 3GPP TS 38.322 Sec. 5.1.2
+  files:
+  - contrib/nr/model/ntn/nr-ntn-rlc-am.cc
+  test_suites:
+  - nr-ntn-phase2
+  - nr-ntn-f1-split
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+- id: nr-m0-audit-1-nr-m0-28-ntn-rlc-am-sing
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrNtnRlcAm::DoNotifyTxOpportunity() transmits at most one RLC PDU per DL
+    TxOpportunity, discarding 80-95% of wideband transport blocks
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.4.3.1
+  - 3GPP TS 38.322 Sec. 5.2.3.1
+  files:
+  - contrib/nr/model/ntn/nr-ntn-rlc-am.cc
+  test_suites:
+  - nr-ntn-phase2
+  - nr-ntn-f1-split
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+- id: nr-m0-audit-1-nr-m0-29-ue-ho-wipes-pdc
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: UE handover wipes DRB NrPdcp entities to SN=0 while Target gNB continues
+    transferred SNs, causing post-HO duplicate-drop blackhole with EnableReordering=true
+  spec_refs:
+  - 3GPP TS 38.323 Sec. 5.1.2
+  - 3GPP TS 38.323 Sec. 5.2.2.1
+  - 3GPP TS 38.331 Sec. 5.3.5.5.2
+  files:
+  - contrib/nr/model/nr-ue-rrc.cc
+  - contrib/nr/model/nr-pdcp.cc
+  test_suites:
+  - nr-ntn-cho-group-ho
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+- id: nr-m0-audit-1-nr-m0-30-ntn-helper-s1u-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrNtnHelper misconfigures REGENERATIVE_FULL_GNB S1-U delay (2 ms), nadir-only
+    K_offset, and unscaled SRB1 RLC AM / HO timeouts breaking MEO/GEO
+  spec_refs:
+  - 3GPP TR 38.821 Sec. 5.2
+  - 3GPP TS 38.213 Sec. 4.1
+  - 3GPP TS 38.322 Sec. 5.3.3.4
+  - 3GPP TS 38.331 Sec. 5.3.10.3
+  files:
+  - contrib/nr/helper/ntn/nr-ntn-helper.cc
+  test_suites:
+  - nr-ntn-payload-architecture
+  - nr-ntn-f1-split
+  - nr-ntn-timing-sync-test
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+- id: nbiot-m0-audit-1-nbiot-m0-ue-dl-interf-er
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: null
+  title: Preserve co-channel DL interferers in NbIotUePhy across HD-FDD TX, SWITCHING,
+    and sleep
+  spec_refs:
+  - 3GPP TS 36.211 Sec. 10.2
+  - 3GPP TS 36.213 Sec. 16.4
+  - 3GPP TR 36.824 Sec. 6
+  - 3GPP TR 36.763 Sec. 6.1
+  files:
+  - contrib/nb-iot/model/nb-iot-phy.h
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  test_suites:
+  - nb-iot-ntn-model
+  - nb-iot-system
+  depends_on: []
+  status: verified
+  commit: 15ee3154f7cb50b3b852a5a972479378f2bbb8aa
+  audit_status: approved
+- id: nbiot-m0-audit-1-nbiot-m0-harq-ndi-duplic
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: null
+  title: Suppress duplicate MAC PDU delivery and NACK-after-success on untoggled-NDI
+    HARQ retransmissions
+  spec_refs:
+  - 3GPP TS 36.321 Sec. 5.3.2.2
+  - 3GPP TS 36.321 Sec. 5.4.2.2
+  files:
+  - contrib/nb-iot/model/nb-iot-harq.h
+  - contrib/nb-iot/model/nb-iot-harq.cc
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  test_suites:
+  - nb-iot-harq-and-energy
+  - nb-iot-system
+  depends_on: []
+  status: verified
+  commit: 44dc51206c81f6ebe2e54362455ca29450f350fe
+  audit_status: approved
+- id: emtc-m0-audit-1-emtc-m0-ul-harq-fb-disab
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: null
+  title: Fix Rel-17 NTN UL HARQ feedback disabling stalling for full K_offset RTT
+  spec_refs:
+  - 3GPP TR 36.763 Sec. 7.3.1.2
+  - 3GPP TS 36.321 Sec. 5.4.2.1 (Rel-17/18 UL HARQ Mode B)
+  - 3GPP TS 36.331 (ul-HARQ-Mode-r17)
+  files:
+  - contrib/emtc/model/emtc-harq.h
+  - contrib/emtc/model/emtc-harq.cc
+  - contrib/emtc/model/emtc-mac.cc
+  - contrib/emtc/model/emtc-scheduler.cc
+  test_suites:
+  - emtc-ntn
+  depends_on: []
+  status: verified
+  commit: a9e3f1a74055067927353337ade9b8e2167bd793
+  audit_status: approved
+- id: emtc-m0-audit-1-emtc-m0-catm2-1nb-dl-ble
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: null
+  title: Fix Cat-M2 1-narrowband DL PDSCH mislabeled as Cat-M1 causing 10.8 dB BLER
+    error
+  spec_refs:
+  - 3GPP TS 36.213 Sec. 7.1.7.1
+  - 3GPP TS 36.213 Table 7.1.7.1-1
+  - 3GPP TS 36.213 Table 7.1.7.2.1-1
+  - 3GPP TS 36.306 Sec. 4.1 (Cat-M2)
+  files:
+  - contrib/emtc/model/emtc-common.h
+  - contrib/emtc/model/emtc-scheduler.cc
+  - contrib/emtc/model/emtc-enb-phy.cc
+  - contrib/emtc/model/emtc-ue-phy.cc
+  test_suites:
+  - emtc
+  depends_on: []
+  status: verified
+  commit: 1168eff97c9f58152da3328c9f57b43e4525db91
+  audit_status: approved
+- id: emtc-m0-audit-1-emtc-m0-dl-accumulator-l
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: null
+  title: Fix leaked EmtcUePhy m_dlAccumulators entries permanently deadlocking HD-FDD
+    UL BSR and CQI
+  spec_refs:
+  - 3GPP TS 36.213 Sec. 4.3 (HD-FDD Type B)
+  - 3GPP TS 36.321 Sec. 5.4.5 (Buffer Status Reporting)
+  - 3GPP TS 36.331 Sec. 5.3.8.3 & Sec. 5.3.11 (RRC Release / RLF PHY reset)
+  files:
+  - contrib/emtc/model/emtc-ue-phy.h
+  - contrib/emtc/model/emtc-ue-phy.cc
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on: []
+  status: verified
+  commit: 875b5ff23de89f1a66c9cf03a749aa4721f393ff
+  audit_status: approved
+- id: emtc-m0-audit-1-emtc-m0-simultaneous-rac
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: null
+  title: Fix simultaneous non-colliding RACH RAR accumulator clobbering and overlapping
+    NB0 Msg2/Msg3/Msg4 scheduling
+  spec_refs:
+  - 3GPP TS 36.321 Sec. 5.1.4 (RAR reception & multiplexing)
+  - 3GPP TS 36.213 Sec. 6.1.1 & Sec. 9.1.5 (eMTC RAR/Msg3 narrowband & repetition
+    scheduling)
+  files:
+  - contrib/emtc/model/emtc-mac.cc
+  - contrib/emtc/model/emtc-scheduler.h
+  - contrib/emtc/model/emtc-scheduler.cc
+  - contrib/emtc/model/emtc-ue-phy.cc
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on: []
+  status: verified
+  commit: 4fff7eb9188dd47ee3d3bf906acca51f4c6d12e3
+  audit_status: approved

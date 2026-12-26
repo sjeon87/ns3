@@ -442,6 +442,8 @@ def cmd_ledger_append(args: argparse.Namespace) -> dict[str, Any]:
         "commit": None,
         "audit_status": "pending",
     }
+    if item.get("rationale"):
+        normalized["rationale"] = str(item["rationale"]).strip()
     items.append(normalized)
     ledger["updated_at"] = dt.datetime.now().strftime("%Y-%m-%d")
     ledger_path.write_text(yaml.safe_dump(ledger, sort_keys=False, allow_unicode=True), encoding="utf-8")
@@ -573,6 +575,11 @@ def cmd_sync_root(args: argparse.Namespace) -> dict[str, Any]:
         }
 
     # 2. Run Layer 3 integration gate BEFORE advancing root develop
+    pre_untracked_txt = {
+        line[3:].strip()
+        for line in git(["status", "--porcelain", "--untracked-files=all", "--", "*.txt"], workdir)[1].splitlines()
+        if line.startswith("?? ")
+    }
     ig_ns = argparse.Namespace(
         workdir=str(workdir),
         ledger=str(ledger_path),
@@ -589,6 +596,16 @@ def cmd_sync_root(args: argparse.Namespace) -> dict[str, Any]:
         timeout=args.timeout,
     )
     ig = cmd_integration_gate(ig_ns)
+    # Clean newly generated untracked root-level *.txt simulation trace dumps
+    post_untracked_txt = {
+        line[3:].strip()
+        for line in git(["status", "--porcelain", "--untracked-files=all", "--", "*.txt"], workdir)[1].splitlines()
+        if line.startswith("?? ")
+    }
+    for rel_txt in post_untracked_txt - pre_untracked_txt:
+        cand = workdir / rel_txt
+        if cand.parent == workdir and cand.suffix == ".txt" and cand.is_file():
+            cand.unlink(missing_ok=True)
     if not ig["pass"]:
         return {
             "command": "sync-root",

@@ -435,7 +435,13 @@ async def run_atomic_item(item: dict, ledger: dict) -> dict:
     spec_refs_str = ", ".join(item.get("spec_refs", []))
     files_str = ", ".join(item.get("files", []))
     issue_details = await fetch_issue_item_details(item)
-    issue_details_block = f"\nDetailed Issue Specification (cover ALL sub-items):\n{issue_details}\n" if issue_details else ""
+    rationale = str(item.get("rationale") or "").strip()
+    spec_blocks: list[str] = []
+    if issue_details:
+        spec_blocks.append(f"Detailed Issue Specification (cover ALL sub-items):\n{issue_details}")
+    if rationale:
+        spec_blocks.append(f"Detailed Root-Cause & Audit Specification (cover ALL details):\n{rationale}")
+    issue_details_block = ("\n" + "\n\n".join(spec_blocks) + "\n") if spec_blocks else ""
     nr_standalone_note = (
         "\n   IMPORTANT (NR standalone matrix): Any changes must compile and pass both WITH `aerospace` AND WITHOUT `aerospace` (standalone NR build)."
         if repo == "nr"
@@ -970,6 +976,7 @@ for milestone in MILESTONES:
                     "files": defect["files"],
                     "test_suites": defect["test_suites"] or ledger["repos"][ar["repo"]]["baseline_suites"],
                     "depends_on": [],
+                    "rationale": str(defect.get("rationale") or "").strip(),
                 }
                 app_res = await append_ledger_item(new_item)
                 if app_res.get("pass") and not app_res.get("already_exists"):

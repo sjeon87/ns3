@@ -1645,6 +1645,18 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
+  rationale: NrSpectrumPhy::StartRx() (lines 704-710) adds the incoming signal to
+    m_interferenceData/m_interferenceSrs at t_0 for params->duration, scheduling NrInterference::DoSubtractSignalMimo
+    at t_0 + duration. When StartRxData() (lines 1354-1365) or StartRxSrs() (lines
+    1636-1695) defers reception by rem + 1 ns (for 0 < rem <= MaxTaResidualTolerance,
+    set to 50 us by NrNtnHelper), the deferred call keeps the original unreduced params->duration
+    and schedules EndRxData/EndRxSrs at t_0 + duration + rem + 1 ns — strictly after
+    DoSubtractSignalMimo has already removed params from m_allSignalsList and m_allSignalsMimo.
+    During the [t_0 + duration, t_0 + duration + rem + 1 ns] tail, SISO ConditionallyEvaluateChunk()
+    computes interf = 0 - m_rxSignal + m_noise (yielding negative or +inf SINR and
+    up to -12.8 dB collapse / +4.5 dB fake gain around 0 dB NTN SNR), and multi-UE
+    UL OFDMA/MIMO aborts at NrInterference::CalcCurrInterfCov (line 552) with NS_ASSERT_MSG("RX
+    signal already deleted from m_allSignalsMimo").
 - id: nr-m0-audit-1-nr-m0-13-sib19-epochtime
   milestone: M0
   severity: P0
@@ -1754,6 +1766,39 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
+  rationale: 'In NrUeManager::RecvRrcConnectionRequest() (lines 1665-1706, modified
+    in M0-08 commit b484f2e5), both `case CONNECTED_NORMALLY:` and `case HANDOVER_LEAVING:`
+    cancel timers/CHO candidates, set `m_state = NrUeManager::INITIAL_RANDOM_ACCESS`,
+    and intentionally fall through to handle the request as a fresh connection — but
+    `case HANDOVER_JOINING:` sits immediately above `case INITIAL_RANDOM_ACCESS:`
+    and ends with `break;`. Execution therefore hits `break;` inside `HANDOVER_JOINING`
+    and never executes `case INITIAL_RANDOM_ACCESS:`, leaving the UE context permanently
+    stuck in INITIAL_RANDOM_ACCESS with no RrcConnectionSetup sent, no timeout armed,
+    all subsequent SendData() packets silently dropped, ScheduleRrcConnectionReconfiguration()
+    hitting NS_FATAL_ERROR, and the RNTI/SRS/bearers leaked forever.
+
+
+    Additional Mandatory Real-RRC / EPC Requirements (3GPP TS 38.331 Sec. 5.3.3.4):
+
+    1. When resetting an existing UE context in NrUeManager::RecvRrcConnectionRequest()
+    (from CONNECTED_NORMALLY or HANDOVER_LEAVING), do NOT only tear down DRBs/S1/CHO
+    while leaving m_srb1 untouched: you MUST also reset/re-establish m_srb1->m_rlc
+    (NrRlcAm) and m_srb1->m_pdcp (NrPdcp) so stale SRB1 TX/RX SNs, pending/retransmitting
+    PDUs (e.g. cancelled HandoverCommand), RLC timers (poll-retransmit/reordering/status-prohibit),
+    peer entity ID (m_peerRlcEntityId = 0, bump m_rlcEntityId), zeroed LCID 1 BSR,
+    and PDCP reordering window/timers/buffers are cleanly reset to initial SN=0.
+
+    2. Do NOT call DoSetupUe() in-place during resetContext because NrGnbRrcProtocolIdeal::DoSetupUe()
+    clears m_gnbRrcSapProviderMap[rnti] = nullptr; instead add explicit reset/re-establishment
+    methods on NrRlcAm and NrPdcp and invoke them on m_srb1.
+
+    3. Reset m_primaryBwpId via SetPrimaryBwp(m_componentCarrierId) so non-default
+    BWP state from the previous connection does not leak.
+
+    4. Red tests MUST cover BOTH Ideal RRC AND Real RRC (UseIdealRrc=false) + EPC
+    reconnection from CONNECTED_NORMALLY and HANDOVER_LEAVING (including NrPdcp::EnableReordering=true
+    and subsequent RrcConnectionSetupComplete -> RrcConnectionReconfiguration -> active
+    DRB traffic).'
 - id: nr-m0-audit-1-nr-m0-18-cho-target-fail
   milestone: M0
   severity: P0
@@ -1907,6 +1952,17 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
+  rationale: In NrNtnHelper::InstallScenario() (lines 686-700), the loop over all
+    gNBs calls relay->AttachUeDevice(ue) for every UE on every satellite's NrNtnTransparentRelay.
+    AttachUeDevice() (nr-ntn-transparent-relay.cc:90-104) unconditionally overwrites
+    each UE SpectrumPhy's single m_feederSnrCallback with that relay, and QueryFeederSnrLinear(a,
+    b) ignores its mobility arguments to return its own m_feederController->ComputeFeederSnrLinear().
+    Every UE therefore ends up permanently bound to the LAST satellite's feeder controller.
+    In a multi-satellite constellation (e.g., 3 LEO-600 satellites at anom 0/15/30
+    deg where sat 2 is below the 5 deg GW horizon and returns -50 dB -> linear 1e-5
+    > 0, preventing fallback to txSpecPhy->GetFeederSnrLinear() in nr-spectrum-phy.cc:690-699),
+    a UE attached to overhead sat 0 (90 deg elev, +56.5 dB feeder SNR) has its DL
+    SINR crushed to -50 dB -> 100% DL blackout.
 - id: nr-m0-audit-1-nr-m0-25-f1c-proxy-sync-
   milestone: M0
   severity: P0
@@ -1929,6 +1985,20 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
+  rationale: NrNtnF1CProxy::RemoveUe() (nr-ntn-f1-split.cc:775-781) tears down the
+    DU UE context synchronously at 0 ms while SendRrcConnectionRelease() and all other
+    DL RRC transfers (lines 800-885) are delayed by F1-C feeder delay d > 0 (and also
+    lack EventId cancellation on DoDispose). Because NrUeManager::SendRrcConnectionRelease()
+    (nr-gnb-rrc.cc:1634-1648) calls SendRrcConnectionRelease then RemoveUe synchronously,
+    every UE release in REGENERATIVE_DU mode under Real RRC (NrNtnHelper default)
+    deterministically crashes at t + d inside NrGnbRrcProtocolReal::DoSendRrcConnectionRelease
+    -> GetUeRrcSapProvider(rnti) NS_ASSERT_MSG (and in-flight Setup/Reconfiguration/Reject
+    messages throw std::out_of_range or segfault on null srb0/1SapProvider); under
+    Ideal RRC the release is dropped, stranding the UE in CONNECTED_NORMALLY. Additionally,
+    in Ideal RRC mode, NrUeRrcProtocolIdeal::SetGnbRrcSapProvider() (nr-rrc-protocol-ideal.cc:219)
+    fetches gnbDev->GetRrc()->GetNrGnbRrcSapProvider() directly instead of going through
+    NrGnbRrcProtocolIdeal, completely bypassing NrNtnF1CProxy on all UL F1-C messages
+    (0 ms delay, ulCount == 0).
 - id: nr-m0-audit-1-nr-m0-26-rlc-max-retx-sy
   milestone: M0
   severity: P0
@@ -1952,6 +2022,17 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
+  rationale: Both NrRlcAm::DoNotifyTxOpportunity() (nr-rlc-am.cc:404-436) and NrNtnRlcAm::DoNotifyTxOpportunity()
+    (nr-ntn-rlc-am.cc:550-594) invoke m_maxRetxReachedCallback() synchronously in
+    the middle of retransmission assembly. When NrUeRrc::RlcMaxRetxTriggersRlf is
+    enabled, DoNotifyRlcMaxRetx() -> RadioLinkFailureDetected() -> NotifyConnectionReleased()
+    -> NrEpcUeNas::Disconnect() -> NrUeRrc::LeaveConnectedMode() executes synchronously
+    on the same call stack, calling NrUeMac::DoReset() (clearing m_ulBsrReceived and
+    erasing all LCID > 0 entries from m_lcInfoMap) and clearing m_drbMap / m_srb1
+    (freeing the active RLC entity whenever no Simulator event holds a ref). Unwinding
+    back into DoNotifyTxOpportunity causes heap-use-after-free on `this` (and TransmitPdu
+    on a reset MAC), and unwinding into NrUeMac::SendRetxData() (nr-ue-mac.cc:1070-1095)
+    advances an invalidated unordered_map iterator over m_ulBsrReceived.
 - id: nr-m0-audit-1-nr-m0-27-ntn-rlc-am-miss
   milestone: M0
   severity: P0
@@ -1972,6 +2053,16 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
+  rationale: NrNtnRlcAm never sets NrRlcTag::SetTxEntityId(m_rlcEntityId) on transmitted
+    DATA or STATUS PDUs (lines 446, 579, 681) and never calls AcceptPduFromPeerEntity()
+    in DoReceivePdu() (lines 809-835), rendering its ReestablishRxSide() override
+    (lines 939-950) unreachable dead code (the only caller in the repo is NrRlc::AcceptPduFromPeerEntity
+    at nr-rlc.cc:154). On Intra-CU Inter-DU handover (SwitchDuBearer) where DU 1 delivered
+    e.g. 500 SDUs (UE m_rxNext = 500) and DU 2 starts fresh at SN = 0, UE computes
+    SnDist(0, 500) = 261644 >= 131072 and silently discards every PDU from DU 2 as
+    outside the RX window (permanent 131,072-SN blackout). Conversely, in-flight old-epoch
+    PDUs/STATUS PDUs under long NTN propagation delays are accepted into a freshly
+    re-established entity, corrupting RX/TX state.
 - id: nr-m0-audit-1-nr-m0-28-ntn-rlc-am-sing
   milestone: M0
   severity: P0
@@ -1993,6 +2084,16 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
+  rationale: NrGnbMac::DoSchedConfigIndication() (nr-gnb-mac.cc:1507-1524) calls NotifyTxOpportunity()
+    exactly once per LCID per DL transport block with the full allocated bytes (e.g.,
+    12,000-75,000 B on 50-100 MHz Ka-band VSAT/Backhaul where NrNtnHelper enables
+    NrNtnRlcAm by default), and NrGnbMac::DoTransmitPdu() supports multiple MAC subPDUs
+    per TB. However, NrNtnRlcAm::DoNotifyTxOpportunity() (lines 466-692) transmits
+    at most ONE STATUS PDU, ONE RETX PDU, or ONE new SDU per call and returns immediately.
+    For 1400 B packets on a 30,000 B TB, 28,596 B (95.3%) of every DL TB is discarded,
+    hard-capping DL throughput to 44.8 Mbps on a 240-480 Mbps Ka-band channel (81-91%
+    throughput distortion; 16 Mbps with 500 B packets), and a 6 B STATUS PDU discards
+    the entire 30 KB TB.
 - id: nr-m0-audit-1-nr-m0-29-ue-ho-wipes-pdc
   milestone: M0
   severity: P0
@@ -2016,6 +2117,18 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
+  rationale: During handover/CHO execution, NrUeRrc::ApplyMobilityControlInfoReconfiguration()
+    (nr-ue-rrc.cc:1732-1733) calls `m_drbMap.clear()` and recreates fresh NrPdcp entities
+    with m_rxDeliv = 0, m_txSequenceNumber = 0 instead of preserving/re-establishing
+    AM DRB PDCP entities per TS 38.323 Sec. 5.1.2 / TS 38.331 Sec. 5.3.5.5.2. Meanwhile
+    Target gNB applies X2 SN STATUS TRANSFER (nr-gnb-rrc.cc:1577-1592) and continues
+    transmitting from the transferred txSn. When NrPdcp::EnableReordering is true
+    (default for all Ka-band VSAT/Backhaul presets in NrNtnHelper), if txSn >= mod/2
+    (e.g., 2500 on 12-bit PDCP), UE computes SnDist(2500, 0) = 2500 >= 2048 (nr-pdcp.cc:421-430)
+    and silently drops up to 2,048 consecutive DL packets (up to 131,072 on 18-bit
+    PDCP) as duplicates; even for small txSn (e.g., 10), UE stalls DL delivery for
+    a full ReorderingTimer waiting for non-existent SNs 0..9, and UL restarts from
+    SN 0 causing target-side duplicate drops once SetStatus reordering state is synced.
 - id: nr-m0-audit-1-nr-m0-30-ntn-helper-s1u-
   milestone: M0
   severity: P0
@@ -2040,6 +2153,19 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
+  rationale: 'Three severe NrNtnHelper wiring defects distort results and break MEO/GEO/LEO-1200
+    protocols: (1) REGENERATIVE_FULL_GNB hardcodes S1uLinkDelay = 2 ms (lines 543-545)
+    instead of the satellite-to-gateway feeder link delay, cutting GEO E2E RTT in
+    half (242.7 ms vs true 477.5 ms, 2x TCP BDP distortion) despite modeling feeder
+    delay on S1-AP; (2) CellSpecificKoffset (lines 441-459) is computed solely from
+    t=0 nadir elevation rather than worst-case minElevationDeg, under-provisioning
+    LEO-1200 Transparent (34.25 ms vs 42.14 ms RTT at 10 deg) and MEO Transparent
+    (151.5 ms vs 189.4 ms RTT, 152 slots short) so UL DCI and HARQ-ACK timelines arrive
+    in the past at low elevation; and (3) SRB1 unconditionally uses NrRlcAm (whose
+    PollRetransmitTimer remains 20 ms default, hitting MaxRetxThreshold=5 at 100 ms
+    before GEO/MEO ACK can physically arrive) and NrGnbRrc HandoverJoiningTimeoutDuration
+    (200 ms default) expires before any GEO (240-1080 ms) or MEO Transparent (266-378
+    ms) X2 handover can complete.'
 - id: nbiot-m0-audit-1-nbiot-m0-ue-dl-interf-er
   milestone: M0
   severity: P0

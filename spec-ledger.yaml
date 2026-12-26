@@ -1,5 +1,5 @@
 version: 1
-updated_at: '2026-12-26'
+updated_at: '2026-12-27'
 convergence_policy:
   max_gate_retries: 3
   max_audit_retries: 2
@@ -1763,9 +1763,9 @@ items:
   test_suites:
   - nr-ntn-cho-group-ho
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: eda85c0daf4feb2d9778fd33360ebd305fdba291
+  audit_status: approved
   rationale: 'In NrUeManager::RecvRrcConnectionRequest() (lines 1665-1706, modified
     in M0-08 commit b484f2e5), both `case CONNECTED_NORMALLY:` and `case HANDOVER_LEAVING:`
     cancel timers/CHO candidates, set `m_state = NrUeManager::INITIAL_RANDOM_ACCESS`,
@@ -1982,9 +1982,9 @@ items:
   test_suites:
   - nr-ntn-f1-split
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: a1ed80caf0b1bf17cf5cf9d32365a9f1333f9eb4
+  audit_status: approved
   rationale: NrNtnF1CProxy::RemoveUe() (nr-ntn-f1-split.cc:775-781) tears down the
     DU UE context synchronously at 0 ms while SendRrcConnectionRelease() and all other
     DL RRC transfers (lines 800-885) are delayed by F1-C feeder delay d > 0 (and also
@@ -2019,9 +2019,9 @@ items:
   test_suites:
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: f4bccc9d1211b11e2d2c89a27415f880618645dd
+  audit_status: approved
   rationale: Both NrRlcAm::DoNotifyTxOpportunity() (nr-rlc-am.cc:404-436) and NrNtnRlcAm::DoNotifyTxOpportunity()
     (nr-ntn-rlc-am.cc:550-594) invoke m_maxRetxReachedCallback() synchronously in
     the middle of retransmission assembly. When NrUeRrc::RlcMaxRetxTriggersRlf is

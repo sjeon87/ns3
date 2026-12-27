@@ -1,5 +1,5 @@
 version: 1
-updated_at: '2026-12-27'
+updated_at: '2026-12-28'
 convergence_policy:
   max_gate_retries: 3
   max_audit_retries: 2
@@ -2493,9 +2493,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 024a23791b37a07086c6a9b323ac5d90eecfcef3
+  audit_status: approved
   rationale: 'In NrUePhy::PushCtrlAllocations() (lines 1043-1055), every FDD UL slot
     unconditionally appends UlCtrl at symbol 13 (numSym=1), so EndVarTti(UlCtrl) (lines
     1637-1653) fires at m_lastSlotStart + 14 * floor(T_slot / 14), leaving only 8

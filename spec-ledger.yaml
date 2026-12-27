@@ -2528,9 +2528,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 64f4ed486e49129a36ec4df5a841d39b2558a2f8
+  audit_status: approved
   rationale: 'MultiModelSpectrumChannel::StartTx() evaluates propagation delay Tp
     at transmission time t_tx = N * T_slot, whereas NrUePhy::EndVarTti() (line 1640)
     evaluates m_ntnTa->GetTrueOneWayDelay() at UE reception time (~t_tx + Tp). On
@@ -3955,9 +3955,9 @@ items:
   - nb-iot-ntn-model
   - nb-iot-system
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 86a872941b11453cb8b8ae08f7fced08bf4a46ac
+  audit_status: approved
   rationale: 'In LEO/MEO NTN Transparent payload mode, NbIotEnbMac::ReserveDlSlot
     reserves a combined [NPDCCH, k0, NPDSCH] window via NbIotEnbPhy::ReserveMacDlWindow
     (model/nb-iot-phy.cc:946-959), which converts [txStart, endTime) to air time using
@@ -4006,9 +4006,9 @@ items:
   - emtc
   - emtc-ntn
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 47f8d8d3f824345580c1b6a7de759db3fe3c079f
+  audit_status: approved
   rationale: 'Per 3GPP TS 36.212 Sec. 5.3.3.1.11 (DCI format 6-0B) and Sec. 5.3.3.1.13
     (DCI format 6-1B), TS 36.306 (ce-PDSCH-PUSCH-MaxBandwidth-r14), and TS 36.331
     (ce-PDSCH-MaxBandwidth-r14 / ce-PUSCH-MaxBandwidth-r14), wideband 5 MHz (4 narrowbands
@@ -4047,9 +4047,9 @@ items:
   - emtc
   - emtc-ntn
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 54e9e97ff5a0c15f3e2b482c61fa7ccb1613630e
+  audit_status: approved
   rationale: 'EmtcUePhy::SendUlControl (emtc-ue-phy.cc:1031-1107) gates unscheduled
     UL PUCCH transmissions (targetEnbAbsSf == 0, i.e., periodic BSR/CQI and NotifyUlDataQueued
     triggered BSR) only on m_dlAccumulators, m_rxBusyUntil + m_hdFddSwitchGuard, and
@@ -4089,9 +4089,9 @@ items:
   - emtc
   - emtc-ntn
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 775a92c63db0624ddea7123d0045433af11284be
+  audit_status: approved
   rationale: 'In EmtcUePhy::HandleDlSpectrumRxEnd (emtc-ue-phy.cc:1154-1158), isBroadcast
     is computed as (params->signalType == EmtcSignalType::DL_BROADCAST) || (params->rnti
     == 0), so any Msg2 RAR MPDCCH or RAR PDSCH (params->isRar == true, params->rnti
@@ -4125,9 +4125,9 @@ items:
   test_suites:
   - emtc-ntn
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 6a56cd0645de7174f002b08701a69f4a11abaf57
+  audit_status: approved
   rationale: 'In EmtcUeMac::OnDlCtrlRx (emtc-mac.cc:1502-1560), the MPDCCH_UL_DCI
     handler checks only m_rachState == RachState::CONNECTED and rnti match before
     calling m_ulRlc->BuildTransportBlock(grant.tbsBytes) and passing the dequeued

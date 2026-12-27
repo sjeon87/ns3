@@ -2367,9 +2367,9 @@ items:
   - nb-iot-harq-and-energy
   - nb-iot-system
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 2a99341b5746068d164361cfd252b1e3113e304e
+  audit_status: approved
   rationale: When HarqFeedbackDisabled is enabled (Rel-17 NTN mode, e.g., GEO/LEO),
     NbIotEnbMac::ScheduleUlGrant frees the UL HARQ process immediately in RecordNewTx
     and never schedules UL retransmissions, and NbIotUeMac::ExecuteUlGrant (nb-iot-mac.cc:2641-2643,
@@ -2405,9 +2405,9 @@ items:
   - nb-iot-harq-and-energy
   - nb-iot-system
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: a853b9e8dd3725da69da72d2dc0c5cca8c2fac90
+  audit_status: approved
   rationale: 'In NbIotEnbMac::RunScheduler (nb-iot-mac.cc:1528-1540 for DL retx and
     1586-1599 for DL new TX), ackTimeout is computed from pre-reservation (m_dlBusyUntil
     - Simulator::Now()) and passed to ctx.dlHarq->RecordRetx/RecordNewTx BEFORE ScheduleDlTransmission
@@ -2447,9 +2447,9 @@ items:
   - emtc
   - emtc-ntn
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 55ea21e73b98a2e5214713fca0527bbcf52ee1db
+  audit_status: approved
   rationale: 'EmtcUePhy::HandleDlSpectrumRxEnd (contrib/emtc/model/emtc-ue-phy.cc:1322-1334)
     passes the repetition-combined RAR SINR (combinedSinrDb = LinearToDb(bundleSinr),
     inflated by +6.02 dB for CE1/4 reps, +12.04 dB for CE2/16 reps, and +18.06 dB

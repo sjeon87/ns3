@@ -2635,9 +2635,9 @@ items:
   - nr-ntn-cho-group-ho
   - nr-ntn-payload-architecture
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: efe6178d385bc374b3f76ec72e6480928eb0f063
+  audit_status: approved
   rationale: When NrUeRrc::RetargetNtnTimingAdvanceToCell() (nr-ue-rrc.cc:5103-5126)
     switches a UE to a target satellite on the same numerology (or a transparent gateway
     switchover changes feeder delay) with |Tp_B - Tp_A| >= 1 slot, NrUePhy::EndVarTti()

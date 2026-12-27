@@ -760,6 +760,11 @@ async def run_full_module_audit(repo: str, milestone: str, round_idx: int, ledge
         if later_items
         else ""
     )
+    repo_scope_note = (
+        "\nScope exclusion for `nr`: Do NOT audit or report defects in Sidelink (`model/sidelink/`, `helper/sidelink/`, `test/sidelink/`).\n"
+        if repo == "nr"
+        else ""
+    )
 
     async def _audit(scope) -> dict:
         prompt = (
@@ -767,7 +772,7 @@ async def run_full_module_audit(repo: str, milestone: str, round_idx: int, ledge
             f"Module directory (READ ONLY): {sub_path}\n"
             f"Baseline test suites: {suites}\n"
             f"Target severity & scope: {sev_target} — {scope_desc}.\n"
-            f"{later_block}\n"
+            f"{later_block}{repo_scope_note}\n"
             "INSTRUCTIONS:\n"
             "1. Independently audit the module's `model/`, `helper/`, and `test/` against 3GPP standards for this milestone's scope.\n"
             "2. Do NOT modify any files and NEVER run `lldb` or `gdb`.\n"

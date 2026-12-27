@@ -3861,7 +3861,7 @@ items:
     or warning, causing multi-UE traffic to fall back to the default bearer/wrong
     BWP.
 - id: nr-m0-audit-1-nr-m0-73-sidelink-ub-uaf
-  milestone: M0
+  milestone: M2
   severity: P0
   layer: 2
   repo: nr
@@ -3880,9 +3880,9 @@ items:
   - nr-sl-interference-test
   - nr-sl-olla-mcs-controller-test
   depends_on: []
-  status: needs_human
+  status: open
   commit: null
-  audit_status: rejected
+  audit_status: pending
   rationale: 'Three concrete sidelink critical-path bugs: (1) operator< for NrSlSpectrumPhy::SlCtrlSigParamInfo
     (nr-sl-spectrum-phy.cc:1541-1549) returns (a.sinrAvg > b.sinrAvg) || (a.index
     < b.index), missing (a.sinrAvg == b.sinrAvg) && — so whenever a.sinrAvg < b.sinrAvg

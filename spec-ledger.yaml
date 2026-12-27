@@ -2348,3 +2348,130 @@ items:
   status: verified
   commit: 4fff7eb9188dd47ee3d3bf906acca51f4c6d12e3
   audit_status: approved
+- id: nbiot-m0-audit-1-nbiot-m0-ul-fb-disabled-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: null
+  title: Exclude feedback-disabled UL bursts from eNB HARQ Chase combining and untoggled-NDI
+    duplicate suppression
+  spec_refs:
+  - 3GPP TS 36.321 Sec. 5.4.2.2
+  - 3GPP TS 36.331 / TR 36.763 Sec. 6.2.2
+  files:
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  test_suites:
+  - nb-iot-harq-and-energy
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+  rationale: When HarqFeedbackDisabled is enabled (Rel-17 NTN mode, e.g., GEO/LEO),
+    NbIotEnbMac::ScheduleUlGrant frees the UL HARQ process immediately in RecordNewTx
+    and never schedules UL retransmissions, and NbIotUeMac::ExecuteUlGrant (nb-iot-mac.cc:2641-2643,
+    2786-2789) explicitly forces isRetx = false when dci.harqFeedbackDisabled is true
+    so every UL grant carries a brand-new TB (never a retransmission). However, NbIotEnbMac::HandleNpuschF1Rx
+    (nb-iot-mac.cc:909, 932, 999, 1019) still unconditionally calls ctx.ulHarq->RecordRxMacOutcome(harqId,
+    ndi, ...) without checking !ctx.ulHarq->IsProcessFeedbackDisabled(harqId) (even
+    though matchesActiveUlHarq at line 886 already checks it), and NbIotEnbPhy::EndRx
+    (nb-iot-phy.cc:1081-1111) still sets isUlDataHarq without checking !p->dci.harqFeedbackDisabled.
+    Because 1-bit NDI wraps every two grants on a HARQ process, any single missed
+    DCI_N0 UL grant (e.g., transient fade, interference, or HD-FDD) causes the next
+    same-NDI brand-new UL TB on that process to either (1) be silently dropped at
+    eNB MAC as alreadyDecoded=true even when decoded at +20 dB SNR (losing both its
+    DATA_SEGMENT payload/SAR SDU and its piggybacked or standalone BSR, a regression
+    from M0 commit 44dc512), or (2) be illegally Chase-combined at eNB PHY with an
+    unrelated earlier failed TB's soft buffer (+3 dB phantom SINR).
+- id: nbiot-m0-audit-1-nbiot-m0-dl-harq-prematu
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: null
+  title: Compute DL HARQ ACK timeout from post-reservation txStart instead of pre-deferral
+    m_dlBusyUntil
+  spec_refs:
+  - 3GPP TS 36.321 Sec. 5.3.1
+  - 3GPP TS 36.213 Sec. 16.4.2
+  files:
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  - contrib/nb-iot/model/nb-iot-mac.h
+  test_suites:
+  - nb-iot-harq-and-energy
+  - nb-iot-system
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+  rationale: 'In NbIotEnbMac::RunScheduler (nb-iot-mac.cc:1528-1540 for DL retx and
+    1586-1599 for DL new TX), ackTimeout is computed from pre-reservation (m_dlBusyUntil
+    - Simulator::Now()) and passed to ctx.dlHarq->RecordRetx/RecordNewTx BEFORE ScheduleDlTransmission
+    calls ReserveDlSlot(&ueCtx, totalDlMs). Unlike ScheduleUlGrant (which calls ReserveDlSlot
+    first and computes ulAckTimeout from dciStart - now), ReserveDlSlot (nb-iot-mac.cc:672-724)
+    defers txStart past overlapping UE HD-FDD UL TX windows (ueUlTxWindows) and booked
+    PHY broadcast slots (FindNextFreeDlTime). Under default CE2 parameters (3.75 kHz
+    single-tone, 3 RUs, 16 reps -> 1,536 ms UL burst), a DL TB queued during UL TX
+    is deferred to txStart >= now + 1,542 ms while ackTimeout is armed for only 408
+    ms (likewise in CE1 with two queued UL bursts: 512 ms UL vs 236 ms timeout, and
+    in NTN CE1/CE2). OnAckTimeout then fires >1 s BEFORE SendNpdcch/SendNpdsch even
+    transmits on the air, violating TS 36.213 Sec. 16.4.2 / TS 36.321 Sec. 5.3.1:
+    under default MaxHarqRetx=3 on a 0% BLER channel it injects spurious NACKs and
+    duplicate air retransmissions (distorting HARQ/throughput/energy metrics), and
+    under MaxHarqRetx=0 or stacked UL windows it drops the TB and frees the HARQ process
+    before transmission while the already-scheduled SendNpdcch/SendNpdsch events still
+    fire later as zombie bursts whose NPUSCH Format 2 HARQ-ACK (which carries harqId
+    without NDI) falsely ACKs a different subsequent TB allocated on that freed HARQ
+    process.'
+- id: emtc-m0-audit-1-emtc-m0-msg3-combined-si
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: null
+  title: Msg3 seeds eNB per-subframe DL SINR with repetition-combined RAR SINR and
+    CE Mode B CQI uses illegal 1-rep PUCCH
+  spec_refs:
+  - 3GPP TS 36.213 Sec. 7.2
+  - 3GPP TS 36.213 Sec. 10.1.2.2.1
+  - 3GPP TS 36.331 Sec. 6.3.2
+  files:
+  - contrib/emtc/model/emtc-mac.cc
+  - contrib/emtc/model/emtc-ue-phy.cc
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on: []
+  status: open
+  commit: null
+  audit_status: pending
+  rationale: 'EmtcUePhy::HandleDlSpectrumRxEnd (contrib/emtc/model/emtc-ue-phy.cc:1322-1334)
+    passes the repetition-combined RAR SINR (combinedSinrDb = LinearToDb(bundleSinr),
+    inflated by +6.02 dB for CE1/4 reps, +12.04 dB for CE2/16 reps, and +18.06 dB
+    for CE3/64 reps) into m_dlCtrlRxCb. EmtcUeMac::OnDlCtrlRx (contrib/emtc/model/emtc-mac.cc:1586)
+    copies that combined sinrDb verbatim into msg3->measuredSinrDb instead of per-subframe
+    SINR, and EmtcEnbMac::SchedulePendingMsg4s (contrib/emtc/model/emtc-mac.cc:1007)
+    directly assigns schedIt->second.dlSinrDb = req.measuredSinrDb. However, EmtcScheduler::TryScheduleDlUe
+    (emtc-scheduler.cc:670) passes ue.dlSinrDb into EmtcCommon::SelectMcsAndRepetitions,
+    which expects per-subframe SINR (emtc-common.h:406; cf. EmtcEnbMac::OnUlDataRx
+    at emtc-mac.cc:627-630 which divides out repetitions for UL). Consequently, after
+    4-step RACH: (a) a CE2 UE at -10 dB per-subframe SINR (-10.6 dB eff) reports +1.44
+    dB (+12 dB inflation), causing the scheduler to choose MCS 8 with dataReps=4 (actual
+    combined SINR -4.58 dB vs +3.4 dB threshold -> 99.999998% BLER, still 98.7% after
+    all 3 HARQ retx -> TB drop); (b) a CE3 UE at -14 dB per-subframe SINR (-15.2 dB
+    eff) reports +2.86 dB (+18 dB inflation), selecting MCS 9 with dataReps=4 and
+    mpdcchReps=2 (99.98% MPDCCH BLER and 100% PDSCH BLER); and (c) a CE1 UE at -3
+    dB reports +3.02 dB (+6 dB inflation), selecting MCS 6 with dataReps=1 (99.98%
+    initial DL BLER). Compounding this failure in CE Mode B, EmtcUeMac::SendPeriodicBsrAndCqi
+    (contrib/emtc/model/emtc-mac.cc:1403) transmits CQI_REPORT on UL PUCCH with hardcoded
+    repetitions=1 even when m_ceMode==CE_MODE_B (violating TS 36.213 Sec. 10.1.2.2.1
+    / TS 36.331 pucch-NumRepetitionCE-ModeB-r13 minimum 4 repetitions, unlike BSR
+    at lines 1373/1388), and skips CQI whenever UL RLC buffer > 0. At -10 to -14 dB
+    UL SINR, a 1-rep CQI suffers 99.6%-99.9999% BLER, so the poisoned dlSinrDb is
+    never corrected and CE2/CE3 RACH-attached UEs remain permanently stuck at ~0%
+    DL delivery.'

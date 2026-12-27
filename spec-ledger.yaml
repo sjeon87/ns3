@@ -2564,9 +2564,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 948501ce12e256b83f3c88777b731ae90eb86434
+  audit_status: approved
   rationale: 'NrUePhy::UlData() transmits full-slot PUSCH (symStart=0, numSym=13)
     over [t_UE + 1 ns, t_UE + 13*T_sym - 1 ns], leaving only 1 ns margin before symbol
     13 (UlCtrl). At the gNB, NrGnbPhy::StartVarTti() (line 2206) overwrites mutable
@@ -2737,9 +2737,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 121c994b3797ce2170550826522391b709f3ea52
+  audit_status: approved
   rationale: 'Incomplete M0-12 fix in NrInterference::SetNoisePowerSpectralDensity()
     (nr-interference.cc:96-102): when a UE switches bandwidth or numerology (e.g.,
     initial 6 RBs -> 52 RBs on MIB reception, or inter-BW/inter-numerology HO), NrInterferenceBase::SetNoisePowerSpectralDensity()
@@ -2768,9 +2768,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: d238ccb7037e6b0d8daeadd20ba48a2b96bbfe75
+  audit_status: approved
   rationale: 'Incomplete M0-12 fix in NrSpectrumPhy::StartRxUlCtrl() (nr-spectrum-phy.cc:1813-1850):
     M0-12 updated StartRxData and StartRxSrs to track signalEnd, drop expired deferred
     bursts, schedule remainingDuration, and register deferred events in m_deferredRxEvents,
@@ -2802,9 +2802,9 @@ items:
   test_suites:
   - nr-ntn-payload-architecture
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 30c5f6a4209cfeffb4944f0cdc58f93db28c11b8
+  audit_status: approved
   rationale: In NrSpectrumPhy::StartRx() (lines 737-750), populateNtnSignalParams()
     is invoked only for NrSpectrumSignalParametersDataFrame and NrSpectrumSignalParametersCsiRs
     — omitting NrSpectrumSignalParametersDlCtrlFrame and NrSpectrumSignalParametersUlCtrlFrame

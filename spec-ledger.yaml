@@ -2117,9 +2117,9 @@ items:
   - nr-ntn-cho-group-ho
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: e3d50b21de4d87ddc56bca6f2404601194339a66
+  audit_status: approved
   rationale: "During handover/CHO execution, NrUeRrc::ApplyMobilityControlInfoReconfiguration()\
     \ (nr-ue-rrc.cc:1732-1733) calls `m_drbMap.clear()` and recreates fresh NrPdcp\
     \ entities with m_rxDeliv = 0, m_txSequenceNumber = 0 instead of preserving/re-establishing\

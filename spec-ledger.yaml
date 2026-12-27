@@ -2672,6 +2672,7 @@ items:
   - contrib/nr/model/nr-phy-mac-common.h
   - contrib/nr/model/nr-mac-scheduler-ns3.cc
   - contrib/nr/model/nr-ue-rrc.cc
+  - contrib/nr/model/nr-ue-mac.cc
   test_suites:
   - nr-ntn-phase2
   - nr-ntn-cho-group-ho
@@ -2718,7 +2719,19 @@ items:
     \ NrUeRrc::ConnectionTimeout) per TS 38.321 Sec. 5.12.\n   - Flush gNB NrHarqPhy\
     \ per RNTI on DoRemoveUe(rnti) AND DoAddUe(rnti), and guard NrGnbPhy::UlData(dci)\
     \ against already-scheduled same-slot StartVarTti for a removed RNTI (check m_ueAttachedRnti\
-    \ for non-MSG3 DATA) so stale HARQ state cannot be re-populated after DoRemoveUe().\n"
+    \ for non-MSG3 DATA) so stale HARQ state cannot be re-populated after DoRemoveUe().\n\
+    \nAdditional Production Requirements from Audit (3GPP TS 38.321 Sec. 5.4.2.2 &\
+    \ Sec. 5.12):\n- Update NrUeMac (contrib/nr/model/nr-ue-mac.h, contrib/nr/model/nr-ue-mac.cc):\
+    \ track per-HARQ-process last observed 1-bit UL NDI (m_ulHarqLastNdi); in ProcessUlDci(),\
+    \ when m_hasNdiToggle is true treat grant as new TX (SendNewData()) whenever no\
+    \ prior NDI is stored or (m_ndiToggle & 1u) differs from stored bit (preserving\
+    \ legacy m_ndi == 1 vs 0 when m_hasNdiToggle is false); in DoReset(), flush all\
+    \ UL HARQ buffers (m_miUlHarqProcessesPacket, m_miUlHarqProcessesPacketTimer)\
+    \ and clear m_ulHarqLastNdi.\n- Update NrUePhy::DoResetHarq() to also purge ClearRntiSlotAllocInfo(m_rnti)\
+    \ and non-CTRL entries for m_rnti from m_currSlotAllocInfo.m_varTtiAllocInfo,\
+    \ and update NrUeRrc::DoRecvRrcConnectionReject() and NrUeRrc::ConnectionTimeout()\
+    \ retry branch to clear the relinquished TC-RNTI on PHY via SetRnti(0) alongside\
+    \ ResetHarq() (preserving trace logging).\n"
 - id: nr-m0-audit-1-nr-m0-36-interference-mi
   milestone: M0
   severity: P0

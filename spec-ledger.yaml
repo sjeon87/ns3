@@ -2050,9 +2050,9 @@ items:
   - nr-ntn-phase2
   - nr-ntn-f1-split
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 65a9e35e27145d2302e378c9eafb0818da8ed4b3
+  audit_status: approved
   rationale: NrNtnRlcAm never sets NrRlcTag::SetTxEntityId(m_rlcEntityId) on transmitted
     DATA or STATUS PDUs (lines 446, 579, 681) and never calls AcceptPduFromPeerEntity()
     in DoReceivePdu() (lines 809-835), rendering its ReestablishRxSide() override

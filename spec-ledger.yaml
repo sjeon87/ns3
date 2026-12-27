@@ -2110,6 +2110,9 @@ items:
   files:
   - contrib/nr/model/nr-ue-rrc.cc
   - contrib/nr/model/nr-pdcp.cc
+  - contrib/nr/model/nr-gnb-rrc.cc
+  - contrib/nr/model/nr-epc-x2-sap.h
+  - contrib/nr/model/nr-epc-x2-header.cc
   test_suites:
   - nr-ntn-cho-group-ho
   - nr-ntn-phase2
@@ -2117,18 +2120,53 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
-  rationale: During handover/CHO execution, NrUeRrc::ApplyMobilityControlInfoReconfiguration()
-    (nr-ue-rrc.cc:1732-1733) calls `m_drbMap.clear()` and recreates fresh NrPdcp entities
-    with m_rxDeliv = 0, m_txSequenceNumber = 0 instead of preserving/re-establishing
-    AM DRB PDCP entities per TS 38.323 Sec. 5.1.2 / TS 38.331 Sec. 5.3.5.5.2. Meanwhile
-    Target gNB applies X2 SN STATUS TRANSFER (nr-gnb-rrc.cc:1577-1592) and continues
-    transmitting from the transferred txSn. When NrPdcp::EnableReordering is true
-    (default for all Ka-band VSAT/Backhaul presets in NrNtnHelper), if txSn >= mod/2
-    (e.g., 2500 on 12-bit PDCP), UE computes SnDist(2500, 0) = 2500 >= 2048 (nr-pdcp.cc:421-430)
-    and silently drops up to 2,048 consecutive DL packets (up to 131,072 on 18-bit
-    PDCP) as duplicates; even for small txSn (e.g., 10), UE stalls DL delivery for
-    a full ReorderingTimer waiting for non-existent SNs 0..9, and UL restarts from
-    SN 0 causing target-side duplicate drops once SetStatus reordering state is synced.
+  rationale: "During handover/CHO execution, NrUeRrc::ApplyMobilityControlInfoReconfiguration()\
+    \ (nr-ue-rrc.cc:1732-1733) calls `m_drbMap.clear()` and recreates fresh NrPdcp\
+    \ entities with m_rxDeliv = 0, m_txSequenceNumber = 0 instead of preserving/re-establishing\
+    \ AM DRB PDCP entities per TS 38.323 Sec. 5.1.2 / TS 38.331 Sec. 5.3.5.5.2. Meanwhile\
+    \ Target gNB applies X2 SN STATUS TRANSFER (nr-gnb-rrc.cc:1577-1592) and continues\
+    \ transmitting from the transferred txSn. When NrPdcp::EnableReordering is true\
+    \ (default for all Ka-band VSAT/Backhaul presets in NrNtnHelper), if txSn >= mod/2\
+    \ (e.g., 2500 on 12-bit PDCP), UE computes SnDist(2500, 0) = 2500 >= 2048 (nr-pdcp.cc:421-430)\
+    \ and silently drops up to 2,048 consecutive DL packets (up to 131,072 on 18-bit\
+    \ PDCP) as duplicates; even for small txSn (e.g., 10), UE stalls DL delivery for\
+    \ a full ReorderingTimer waiting for non-existent SNs 0..9, and UL restarts from\
+    \ SN 0 causing target-side duplicate drops once SetStatus reordering state is\
+    \ synced.\n\nAdditional Mandatory Requirements from Round-1 Audit (must ALL be\
+    \ covered by Red tests AND Green implementation):\n1. Source gNB X2 SN STATUS\
+    \ TRANSFER for NrNtnRlcAm and 18-bit PDCP SNs (3GPP TS 38.423 Sec. 9.2.2.4):\n\
+    \   - In contrib/nr/model/nr-gnb-rrc.cc (NrUeManager::RecvHandoverRequestAck and\
+    \ CHO status transfer path), include NrNtnRlcAm alongside NrRlcAm (e.g., GetObject<NrRlcAm>()\
+    \ || GetObject<NrNtnRlcAm>()).\n   - In contrib/nr/model/nr-epc-x2-sap.h (ErabsSubjectToStatusTransferItem)\
+    \ and contrib/nr/model/nr-epc-x2-header.cc (NrEpcX2SnStatusTransferHeader), widen\
+    \ ulPdcpSn and dlPdcpSn from uint16_t to uint32_t (WriteHtonU32 / ReadNtohU32\
+    \ and update per-item header length accordingly) so 18-bit PDCP SNs up to 262143\
+    \ transfer intact instead of truncating modulo 65536.\n   - Red tests MUST include\
+    \ a full-stack multi-satellite X2 handover test with RLC_NTN_AM_ALWAYS + NrUeRrc::UseNtnRlcAm=true\
+    \ + 18-bit NrPdcp (SnFieldLength=18, EnableReordering=true) at high SN >= 131072\
+    \ (e.g., 150000) AND natural small SN.\n2. Full-stack CHO SN continuity (3GPP\
+    \ TS 38.300 Sec. 9.2.3.4):\n   - For autonomous CHO (isChoPrep=true), Target gNB\
+    \ is prepared in HANDOVER_JOINING at SN=0 while UE keeps pre-CHO AM DRB PDCP SNs.\
+    \ On CHO execution/handover completion, ensure SN STATUS TRANSFER synchronizes\
+    \ Target gNB AM DRB NrPdcp SNs before Target gNB transmits DL from SN=0 (and before\
+    \ Target gNB discards UL packets from preserved UE SNs).\n   - Red tests MUST\
+    \ include a full-stack multi-satellite CHO test with pre-CHO and post-CHO DL/UL\
+    \ traffic under AM DRB + EnableReordering=true (covering both 12-bit and 18-bit).\n\
+    3. Suspend/buffer UL SDU submission during CONNECTED_HANDOVER (3GPP TS 38.323\
+    \ Sec. 5.1.2):\n   - Do not allow NrUeRrc::DoSendData() to push newly arrived\
+    \ UL SDUs into the new target RLC ahead of pre-HO unconfirmed SDUs before NrPdcp::ReestablishAmDrb()\
+    \ runs (nor transmit those in-handover SDUs twice when ReestablishAmDrb() runs\
+    \ on DoNotifyRandomAccessSuccessful()).\n   - Red tests MUST send continuous UL\
+    \ packets during the CONNECTED_HANDOVER RA window (non-RACH-less HO with pre-HO\
+    \ unconfirmed AM SDUs) and verify ascending SN order, lossless retransmission\
+    \ of pre-HO unconfirmed SDUs, and zero duplicate submission of in-handover SDUs.\n\
+    4. Guard NrPdcp::m_amUnconfirmedTxSdus against cross-HFN wraparound:\n   - In\
+    \ contrib/nr/model/nr-pdcp.cc (DoTransmitPdcpSdu and ReestablishAmDrb), evict\
+    \ front entries whose SN distance behind m_txSequenceNumber exceeds the active\
+    \ half-modulus window (SnDist(m_txSequenceNumber, entry.sn) > mod / 2U), not just\
+    \ by deque size.\n   - Red tests MUST include a wraparound test verifying stale\
+    \ unconfirmed SNs from a previous HFN cycle are evicted and never retransmitted\
+    \ into a later handover reordering window.\n"
 - id: nr-m0-audit-1-nr-m0-30-ntn-helper-s1u-
   milestone: M0
   severity: P0

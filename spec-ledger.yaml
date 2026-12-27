@@ -2081,9 +2081,9 @@ items:
   - nr-ntn-phase2
   - nr-ntn-f1-split
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 0687084374a37ae473b9a3a0ee43bec6cf841bd4
+  audit_status: approved
   rationale: NrGnbMac::DoSchedConfigIndication() (nr-gnb-mac.cc:1507-1524) calls NotifyTxOpportunity()
     exactly once per LCID per DL transport block with the full allocated bytes (e.g.,
     12,000-75,000 B on 50-100 MHz Ka-band VSAT/Backhaul where NrNtnHelper enables
@@ -2150,9 +2150,9 @@ items:
   - nr-ntn-f1-split
   - nr-ntn-timing-sync-test
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: a3afbd77eb84b5b0bc19e3ef463cfce6c119e629
+  audit_status: approved
   rationale: 'Three severe NrNtnHelper wiring defects distort results and break MEO/GEO/LEO-1200
     protocols: (1) REGENERATIVE_FULL_GNB hardcodes S1uLinkDelay = 2 ms (lines 543-545)
     instead of the satellite-to-gateway feeder link delay, cutting GEO E2E RTT in

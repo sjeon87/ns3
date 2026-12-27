@@ -2669,6 +2669,9 @@ items:
   - contrib/nr/model/nr-gnb-phy.cc
   - contrib/nr/model/nr-harq-phy.h
   - contrib/nr/model/nr-harq-phy.cc
+  - contrib/nr/model/nr-phy-mac-common.h
+  - contrib/nr/model/nr-mac-scheduler-ns3.cc
+  - contrib/nr/model/nr-ue-rrc.cc
   test_suites:
   - nr-ntn-phase2
   - nr-ntn-cho-group-ho
@@ -2676,19 +2679,46 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
-  rationale: 'Regression/gap in M0-06 (nr-spectrum-phy.cc:1285-1300, 2218-2227): m_harqPhyModule
-    only resets m_dlDecoded / m_dlHistory when AddExpectedTb() sees m_ndi == 1 (schedulers
-    hardcode NDI=1 on initial TX and NDI=0 on retx rather than a per-TB toggle). (1)
-    In single-cell operation, if UE decodes TB #1 on process p (setting m_dlDecoded[rnti].insert(p))
-    and then misses TB #2''s initial NDI=1 transmission (e.g., DL_DCI dropped or DlData()
-    suppressed by HD-FDD at nr-ue-phy.cc:702, 1457-1466 before AddExpectedTb()), TB
-    #2''s subsequent NDI=0 retransmission (or NTN blind retx) hits IsHarqProcessDecoded()==true
-    -> CheckTransportBlockCorruptionStatus() sets m_isAlreadyDecoded=true and m_isCorrupted=false,
-    silently dropping TB #2 at L1 AND transmitting a false HARQ ACK to gNB (or soft-combining
-    against TB #1''s stale history). (2) NrUePhy::DoReset(), DoResetPhyAfterRlf()
-    (line 2408 has ClearDlHarqBuffer commented out), and NrGnbPhy::DoRemoveUe() never
-    flush m_harqPhyModule, leaking decoded/history state across HO/CHO/RLF whenever
-    the target cell assigns the same RNTI.'
+  rationale: "Regression/gap in M0-06 (nr-spectrum-phy.cc:1285-1300, 2218-2227): m_harqPhyModule\
+    \ only resets m_dlDecoded / m_dlHistory when AddExpectedTb() sees m_ndi == 1 (schedulers\
+    \ hardcode NDI=1 on initial TX and NDI=0 on retx rather than a per-TB toggle).\
+    \ (1) In single-cell operation, if UE decodes TB #1 on process p (setting m_dlDecoded[rnti].insert(p))\
+    \ and then misses TB #2's initial NDI=1 transmission (e.g., DL_DCI dropped or\
+    \ DlData() suppressed by HD-FDD at nr-ue-phy.cc:702, 1457-1466 before AddExpectedTb()),\
+    \ TB #2's subsequent NDI=0 retransmission (or NTN blind retx) hits IsHarqProcessDecoded()==true\
+    \ -> CheckTransportBlockCorruptionStatus() sets m_isAlreadyDecoded=true and m_isCorrupted=false,\
+    \ silently dropping TB #2 at L1 AND transmitting a false HARQ ACK to gNB (or soft-combining\
+    \ against TB #1's stale history). (2) NrUePhy::DoReset(), DoResetPhyAfterRlf()\
+    \ (line 2408 has ClearDlHarqBuffer commented out), and NrGnbPhy::DoRemoveUe()\
+    \ never flush m_harqPhyModule, leaking decoded/history state across HO/CHO/RLF\
+    \ whenever the target cell assigns the same RNTI.\n\nAdditional Mandatory Requirements\
+    \ from Round-1 Audit (3GPP TS 38.321 Sec. 5.3.2.2, 5.4.2.2, 5.12):\n1. NO LIVE\
+    \ ORACLE SHORTCUT: NEVER inspect undecoded Packet::GetUid() / TbIdentity inside\
+    \ NrSpectrumPhy::CheckTransportBlockCorruptionStatus() or NrHarqPhy. Missed-initial-TX\
+    \ detection MUST be purely protocol-level via a per-HARQ-process 1-bit toggling\
+    \ NDI carried on PDCCH DCI / ExpectedTb and tracked in NrHarqPhy (with no-previous-NDI\
+    \ reset semantics after flush/reset per TS 38.321 Sec. 5.12).\n2. DO NOT MODIFY\
+    \ BlindHarqSpectrumRig in test/ntn/nr-ntn-phase2-test.cc: existing Case 9 (NrNtnBlindHarqCombiningAndDedupTestCase)\
+    \ and all existing unit tests using legacy m_ndi (1=new, 0=retx) must continue\
+    \ to pass untouched (e.g., via an explicit m_hasNdiToggle + m_ndiToggle or backward-compatible\
+    \ fallback when toggle metadata is absent).\n3. HOW TO WRITE TDD RED TESTS WITHOUT\
+    \ COMPILING AGAINST NOT-YET-EXISTING FIELDS:\n   - Test missed-initial-TX recovery\
+    \ (both DL and UL, including BSR-only UL TBs and deep-fade TBLER=1.0 NACK vs false-ACK)\
+    \ through REAL scheduler-to-PHY wiring (NrMacSchedulerNs3 -> NrGnbPhy/NrUePhy\
+    \ -> NrSpectrumPhy) where the scheduler generates consecutive TBs on the same\
+    \ HARQ process (drop initial TX DCI/burst for TB #2, allow retx #1 of TB #2 to\
+    \ arrive with toggled NDI vs TB #1). Because this exercises real scheduler + PHY\
+    \ + HARQ end-to-end using existing public APIs, Red compiles cleanly on develop\
+    \ and fails cleanly before Green implements 1-bit toggling NDI across scheduler,\
+    \ DCI, ExpectedTb, NrUePhy, NrGnbPhy, NrSpectrumPhy, and NrHarqPhy!\n   - Also\
+    \ test DCI-level NDI toggle flush in NrUePhy (e.g. Slot 4 initial DCI dropped,\
+    \ Slot 6 retx DCI arrives with toggled NDI even when Slot 6 PDSCH is faded/suppressed).\n\
+    4. LIFECYCLE FLUSH EDGE CASES (must ALL be tested and fixed):\n   - Flush NrHarqPhy\
+    \ on UE HO, RLF, RRC Release, AND MAC-reset-only RRC retry paths (NrUeRrc::DoRecvRrcConnectionReject,\
+    \ NrUeRrc::ConnectionTimeout) per TS 38.321 Sec. 5.12.\n   - Flush gNB NrHarqPhy\
+    \ per RNTI on DoRemoveUe(rnti) AND DoAddUe(rnti), and guard NrGnbPhy::UlData(dci)\
+    \ against already-scheduled same-slot StartVarTti for a removed RNTI (check m_ueAttachedRnti\
+    \ for non-MSG3 DATA) so stale HARQ state cannot be re-populated after DoRemoveUe().\n"
 - id: nr-m0-audit-1-nr-m0-36-interference-mi
   milestone: M0
   severity: P0

@@ -2567,18 +2567,54 @@ items:
   status: needs_human
   commit: null
   audit_status: rejected
-  rationale: NrUePhy::UlData() transmits full-slot PUSCH (symStart=0, numSym=13) over
-    [t_UE + 1 ns, t_UE + 13*T_sym - 1 ns], leaving only 1 ns margin before symbol
+  rationale: 'NrUePhy::UlData() transmits full-slot PUSCH (symStart=0, numSym=13)
+    over [t_UE + 1 ns, t_UE + 13*T_sym - 1 ns], leaving only 1 ns margin before symbol
     13 (UlCtrl). At the gNB, NrGnbPhy::StartVarTti() (line 2206) overwrites mutable
     m_currSymStart = dci->m_symStart at slot_start + 13*T_sym, while NrGnbPhy::GenerateDataCqiReport()
     (lines 2478-2482, invoked from EndRxData -> NrInterference::EndRx) stamps ulcqi.m_symStart
     = m_currSymStart and ulcqi.m_sfnSf = m_currentSlot. Any positive residual TA error
-    >= 2 ns (0.3 m GNSS error or 0.1 ms LEO drift — 25,000x smaller than NrNtnHelper's
+    >= 2 ns (0.3 m GNSS error or 0.1 ms LEO drift — 25,000x smaller than NrNtnHelper''s
     MaxTaResidualTolerance = 50 us) delays EndRxData past StartVarTti(UlCtrl), stamping
     ulcqi.m_symStart = 13 instead of 0. NrMacSchedulerNs3::DoSchedUlCqiInfoReq() then
     fails allocation.m_symStart == symStart and drops 100% of UL PUSCH CQI reports
     (freezing UL MCS at initial MCS 0 and leaking m_ulAllocationMap), or in multi-UE
-    TDMA PUSCH applies UE 1's SINR to UE 2's UL MCS when StartVarTti(UE 2) intervenes.
+    TDMA PUSCH applies UE 1''s SINR to UE 2''s UL MCS when StartVarTti(UE 2) intervenes.
+
+
+    Additional Mandatory Requirements from Round-2 Audit (must ALL be covered by Red
+    tests AND Green implementation):
+
+    1. Do NOT use staleBySpan or staleCloserToNew heuristics in NrSpectrumPhy::AddExpectedTb()
+    (they clobber legitimate in-flight positive-TA TBs within MaxTaResidualTolerance=50
+    us whenever tau > (T_next - T_prev)/2, e.g., mu=2 4-UE TDMA 3-sym grants at +40
+    us TA, mu=2 1-sym grants at >= +18 us TA, mu=1 1-sym grants at >= +36 us TA, or
+    mu=4 full-slot PUSCH at >= +32 us TA). Keep only duration/symbol-span incompatibility
+    or strict age > taTol, and validate pending TBs at bind time instead.
+
+    2. In NrGnbPhy::GenerateDataCqiReport(), distinguish calls inside NrSpectrumPhy::EndRxDataInternal()
+    from standalone unit-test calls outside EndRxDataInternal() (e.g., IsEvaluatingEndRxData()
+    or tri-state timing): standalone unit tests (like nr-test-ul-mimo-cqi) keep fallback
+    to (m_currentSlot, m_currSymStart), whereas unmatched/stray serving-cell UL bursts
+    inside EndRxDataInternal() with no bound ExpectedTb MUST NOT fall back to mutable
+    (m_currentSlot, m_currSymStart) and cross-corrupt unrelated UEs in NrMacSchedulerNs3::m_ulAllocationMap.
+
+    3. In BindPendingTbToActiveRx(), validate symbol-span/duration compatibility AND
+    |origSignalStart - armTime| <= taTol before moving a pending m_transportBlocks[rnti]
+    entry into m_activeRxTransportBlocks (discarding expired/incompatible pending
+    entries so unreceived prior-slot TBs are never bound to a later burst).
+
+    4. In MaybeCompleteContractedRx(), when distinctUlAllocation is true (confirmed
+    via m_transportBlocks or overlapping PSD), use min(ulTol, m_firstRxDuration -
+    NanoSeconds(1)) as tailTol instead of capping at m_firstRxDuration / 2, and do
+    not bind PSD-rejected overlapping signals into m_activeRxTransportBlocks. Also
+    ensure deferred NDI==1 HARQ reset executes when the in-flight burst completes
+    even if the newly armed NDI==1 burst never arrives.
+
+    5. In Red tests, ensure the TA-deferred UL DATA CQI stamp sub-test schedules simultaneous
+    arrival (now == m_firstRxStart) so StartRxDataInternal(..., isDeferred=true) is
+    genuinely exercised rather than flushed early by MaybeCompleteContractedRx.
+
+    '
 - id: nr-m0-audit-1-nr-m0-34-ue-phy-ntn-ho-s
   milestone: M0
   severity: P0

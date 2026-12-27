@@ -2475,3 +2475,1674 @@ items:
     UL SINR, a 1-rep CQI suffers 99.6%-99.9999% BLER, so the poisoned dlSinrDb is
     never corrected and CE2/CE3 RACH-attached UEs remain permanently stuck at ~0%
     DL delivery.'
+- id: nr-m0-audit-1-nr-m0-31-ue-phy-leo-slot
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Unbounded NTN UE slot-loop lag and silent slot skipping on moving LEO satellites
+  spec_refs:
+  - 3GPP TS 38.211 Sec. 4.3.1
+  - 3GPP TS 38.213 Sec. 4.2
+  - 3GPP TS 38.133 Sec. 7.1A
+  files:
+  - contrib/nr/model/nr-ue-phy.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'In NrUePhy::PushCtrlAllocations() (lines 1043-1055), every FDD UL slot
+    unconditionally appends UlCtrl at symbol 13 (numSym=1), so EndVarTti(UlCtrl) (lines
+    1637-1653) fires at m_lastSlotStart + 14 * floor(T_slot / 14), leaving only 8
+    ns (mu=0), 4 ns (mu=1), or 2 ns (mu=2) of slack per slot (8 us/s max contraction
+    rate). On a receding 600 km LEO satellite (v_r = 6.9 km/s), the UL timeline offset
+    (Tp - TA = -Tp) contracts at 23 us/s (1-hop) to 46 us/s (2-hop transparent). Because
+    EndVarTti clamps targetStart <= now to delay=0, the UE UL slot loop falls behind
+    continuously at +15 to +38 us/s even with ideal TA: within 0.08-0.31 s arrival
+    lag exceeds normal OFDM CP, within 0.5-2.4 s it exceeds 1 symbol and MaxTaResidualTolerance
+    (colliding UL CTRL with next-slot UL DATA, shifting EnqueueDlHarqFeedback 1 slot
+    early, and breaking HD-FDD reservations), and at T_slot lag the while-loop skips
+    an entire UL slot, orphaning scheduled PUSCH/MSG3/SRS. Symmetrically on an approaching
+    LEO under continuous full-slot DL traffic, EndVarTti(DlData) accumulates the same
+    lag and causes RouteIngoingCtrlMsgs to stamp stale RxSfnSf = N-1 on UL_DCI/RAR.'
+- id: nr-m0-audit-1-nr-m0-32-ue-phy-retarded
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrUePhy evaluates Tp at reception time instead of retarded TX time, dropping
+    approaching-LEO SISO DL CQI and shifting DL HARQ-ACK by 1 slot
+  spec_refs:
+  - 3GPP TS 38.213 Sec. 9.2.3
+  - 3GPP TS 38.214 Sec. 5.2.2
+  files:
+  - contrib/nr/model/nr-ue-phy.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'MultiModelSpectrumChannel::StartTx() evaluates propagation delay Tp
+    at transmission time t_tx = N * T_slot, whereas NrUePhy::EndVarTti() (line 1640)
+    evaluates m_ntnTa->GetTrueOneWayDelay() at UE reception time (~t_tx + Tp). On
+    an approaching 600 km LEO pass (Tp = 6.4 ms, dTp/dt = -23 ns/ms), Tp(t_rx) is
+    ~147 ns smaller than Tp(t_tx) (~520 ns smaller in 2-hop transparent LEO). Consequently,
+    EndVarTti(DlData) resets m_receptionEnabled = false (line 1689) and triggers StartSlot(N+1)
+    -> StartVarTti(DlCtrl) (~140 ns before slot N''s EndRxData fires), overwriting
+    m_currentSlot = N+1 and m_receptionEnabled = false (line 1580). When slot N''s
+    EndRxData fires ~140 ns later: (1) GenerateDlCqiReport() (line 1765) sees m_receptionEnabled
+    == false and drops 100% of SISO DL CQI reports (default in NrHelper/NrNtnHelper),
+    freezing DL MCS at MCS 0 for the entire approaching pass; (2) EnqueueDlHarqFeedback()
+    (line 1799) computes targetUlSlot from live m_currentSlot (N+1) instead of ExpectedTb::m_sfn
+    (N), transmitting PUCCH HARQ-ACK 1 slot late at N+1+K1 and breaking K1 timing
+    and HD-FDD reservations.'
+- id: nr-m0-audit-1-nr-m0-33-gnb-phy-ul-cqi-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrGnbPhy::GenerateDataCqiReport stamps UL CQI with mutable m_currSymStart,
+    dropping 100% UL CQI or cross-corrupting MCS at >= 2 ns residual TA
+  spec_refs:
+  - 3GPP TS 38.213 Sec. 4.2
+  - 3GPP TS 38.133 Sec. 7.1A
+  files:
+  - contrib/nr/model/nr-gnb-phy.cc
+  - contrib/nr/model/nr-spectrum-phy.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: NrUePhy::UlData() transmits full-slot PUSCH (symStart=0, numSym=13) over
+    [t_UE + 1 ns, t_UE + 13*T_sym - 1 ns], leaving only 1 ns margin before symbol
+    13 (UlCtrl). At the gNB, NrGnbPhy::StartVarTti() (line 2206) overwrites mutable
+    m_currSymStart = dci->m_symStart at slot_start + 13*T_sym, while NrGnbPhy::GenerateDataCqiReport()
+    (lines 2478-2482, invoked from EndRxData -> NrInterference::EndRx) stamps ulcqi.m_symStart
+    = m_currSymStart and ulcqi.m_sfnSf = m_currentSlot. Any positive residual TA error
+    >= 2 ns (0.3 m GNSS error or 0.1 ms LEO drift — 25,000x smaller than NrNtnHelper's
+    MaxTaResidualTolerance = 50 us) delays EndRxData past StartVarTti(UlCtrl), stamping
+    ulcqi.m_symStart = 13 instead of 0. NrMacSchedulerNs3::DoSchedUlCqiInfoReq() then
+    fails allocation.m_symStart == symStart and drops 100% of UL PUSCH CQI reports
+    (freezing UL MCS at initial MCS 0 and leaking m_ulAllocationMap), or in multi-UE
+    TDMA PUSCH applies UE 1's SINR to UE 2's UL MCS when StartVarTti(UE 2) intervenes.
+- id: nr-m0-audit-1-nr-m0-34-ue-phy-ntn-ho-s
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: One-way NTN slot resynchronization in NrUePhy::EndVarTti freezes DL or UL
+    BWP and orphans grants on satellite HO or gateway switchover
+  spec_refs:
+  - 3GPP TS 38.331 Sec. 5.3.5.5.2
+  - 3GPP TS 38.211 Sec. 4.3.1
+  files:
+  - contrib/nr/model/nr-ue-phy.cc
+  - contrib/nr/model/nr-ue-rrc.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-cho-group-ho
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: When NrUeRrc::RetargetNtnTimingAdvanceToCell() (nr-ue-rrc.cc:5103-5126)
+    switches a UE to a target satellite on the same numerology (or a transparent gateway
+    switchover changes feeder delay) with |Tp_B - Tp_A| >= 1 slot, NrUePhy::EndVarTti()
+    (nr-ue-phy.cc:1637-1653) only advances nextSlot forward (while targetStart + slotPeriod
+    <= now) and never rewinds m_currentSlot/nextSlot when timelineOffset increases.
+    On far->near HO (Tp_B < Tp_A, e.g., 10 deg LEO 6.5 ms -> zenith LEO 2 ms, or GEO
+    270 ms -> LEO 5 ms), UL timelineOffset = -Tp jumps upward, freezing the UL BWP
+    for (Tp_A - Tp_B) ms, delaying RACH Msg1 past raResponseWindow, and permanently
+    orphaning all target UL grants/MSG3/HARQ targeting slots < nextSlot. On near->far
+    HO (Tp_B > Tp_A), DL timelineOffset = +Tp jumps upward, freezing the DL BWP for
+    (Tp_B - Tp_A) ms while RouteIngoingCtrlMsgs stamps arriving target UL_DCI/RAR
+    with stale m_currentSlot ahead of Sat B's timeline, shifting UL transmissions
+    by +5..+265 slots.
+- id: nr-m0-audit-1-nr-m0-35-harq-phy-stale-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrHarqPhy is never flushed on HO/reset/RLF and causes false duplicate-TB
+    suppression and false HARQ ACK when NDI=1 is missed
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.3.2.2
+  - 3GPP TS 38.321 Sec. 5.12
+  files:
+  - contrib/nr/model/nr-spectrum-phy.cc
+  - contrib/nr/model/nr-ue-phy.cc
+  - contrib/nr/model/nr-gnb-phy.cc
+  - contrib/nr/model/nr-harq-phy.h
+  - contrib/nr/model/nr-harq-phy.cc
+  test_suites:
+  - nr-ntn-phase2
+  - nr-ntn-cho-group-ho
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'Regression/gap in M0-06 (nr-spectrum-phy.cc:1285-1300, 2218-2227): m_harqPhyModule
+    only resets m_dlDecoded / m_dlHistory when AddExpectedTb() sees m_ndi == 1 (schedulers
+    hardcode NDI=1 on initial TX and NDI=0 on retx rather than a per-TB toggle). (1)
+    In single-cell operation, if UE decodes TB #1 on process p (setting m_dlDecoded[rnti].insert(p))
+    and then misses TB #2''s initial NDI=1 transmission (e.g., DL_DCI dropped or DlData()
+    suppressed by HD-FDD at nr-ue-phy.cc:702, 1457-1466 before AddExpectedTb()), TB
+    #2''s subsequent NDI=0 retransmission (or NTN blind retx) hits IsHarqProcessDecoded()==true
+    -> CheckTransportBlockCorruptionStatus() sets m_isAlreadyDecoded=true and m_isCorrupted=false,
+    silently dropping TB #2 at L1 AND transmitting a false HARQ ACK to gNB (or soft-combining
+    against TB #1''s stale history). (2) NrUePhy::DoReset(), DoResetPhyAfterRlf()
+    (line 2408 has ClearDlHarqBuffer commented out), and NrGnbPhy::DoRemoveUe() never
+    flush m_harqPhyModule, leaking decoded/history state across HO/CHO/RLF whenever
+    the target cell assigns the same RNTI.'
+- id: nr-m0-audit-1-nr-m0-36-interference-mi
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrInterference::SetNoisePowerSpectralDensity leaves stale m_allSignalsMimo
+    causing fatal dimension-mismatch crash on bandwidth/numerology change
+  spec_refs:
+  - 3GPP TS 38.331 Sec. 5.2.2
+  - 3GPP TS 38.331 Sec. 5.3.5.5
+  files:
+  - contrib/nr/model/nr-interference.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'Incomplete M0-12 fix in NrInterference::SetNoisePowerSpectralDensity()
+    (nr-interference.cc:96-102): when a UE switches bandwidth or numerology (e.g.,
+    initial 6 RBs -> 52 RBs on MIB reception, or inter-BW/inter-numerology HO), NrInterferenceBase::SetNoisePowerSpectralDensity()
+    rebuilds m_allSignals to the new SpectrumModel and clears m_allSignalsList, while
+    NrInterference only clears m_rxSignalsMimo and m_usingMimoRx — leaving m_allSignalsMimo
+    and m_pendingMimoSignals populated with in-flight interfering signals sized to
+    the old RB count. When any serving-cell signal arrives on the new SpectrumModel
+    before old signals expire, CalcOutOfCellInterfCov() (lines 597-629) calls AddInterference(allSignalsNoiseCov
+    /*52 pages*/, oldSignal /*6 pages*/) -> ValArray::AssertEqualDims -> immediate
+    fatal abort/crash.'
+- id: nr-m0-audit-1-nr-m0-37-spectrum-phy-ul
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrSpectrumPhy::StartRxUlCtrl omits M0-12 signalEnd clamping and event tracking,
+    causing ghost RX overlap and disposal crash
+  spec_refs:
+  - 3GPP TS 38.213 Sec. 4.2
+  - 3GPP TR 38.821 Sec. 6.1.1
+  files:
+  - contrib/nr/model/nr-spectrum-phy.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'Incomplete M0-12 fix in NrSpectrumPhy::StartRxUlCtrl() (nr-spectrum-phy.cc:1813-1850):
+    M0-12 updated StartRxData and StartRxSrs to track signalEnd, drop expired deferred
+    bursts, schedule remainingDuration, and register deferred events in m_deferredRxEvents,
+    but missed StartRxUlCtrl. Under RX_DATA or RX_UL_SRS with rem <= m_maxTaResidualTolerance
+    (50 us in NrNtnHelper), StartRxUlCtrl schedules itself unconditionally at rem
+    + 1 ns (untracked) and upon wakeup enters RX_UL_CTRL for the full params->duration
+    even after the physical UL CTRL burst already ended (e.g., 1-symbol 35.7 us SRS
+    at mu=1 co-arriving with UL CTRL), creating ghost RX_UL_CTRL overlapping next-slot
+    UL DATA and delivering RACH/HARQ/SR in the wrong slot. Because the event is not
+    registered via TrackDeferredRxEvent(), DoDispose() does not cancel it, causing
+    a null-pointer dereference on m_phy->GetCellId() if disposed before wakeup.'
+- id: nr-m0-audit-1-nr-m0-38-transparent-fee
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Transparent feeder-link SNR cascade omitted from DL CTRL (RLM/RLF) and UL
+    SRS, preventing RLF detection during feeder blackout
+  spec_refs:
+  - 3GPP TR 38.821 Sec. 5.1
+  - 3GPP TR 38.821 Sec. 6.1.1
+  - 3GPP TS 38.213 Sec. 5
+  files:
+  - contrib/nr/model/nr-spectrum-phy.cc
+  - contrib/nr/model/nr-spectrum-signal-parameters.h
+  - contrib/nr/model/nr-interference.cc
+  test_suites:
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: In NrSpectrumPhy::StartRx() (lines 737-750), populateNtnSignalParams()
+    is invoked only for NrSpectrumSignalParametersDataFrame and NrSpectrumSignalParametersCsiRs
+    — omitting NrSpectrumSignalParametersDlCtrlFrame and NrSpectrumSignalParametersUlCtrlFrame
+    — and NrInterference::ConditionallyEvaluateChunk() (lines 184-200) applies ApplyNtnSinrPenalties()
+    on SISO SINR only for DataFrame. In a transparent bent-pipe satellite scenario
+    (NrNtnTransparentRelay + AerospaceFeederLinkController), when gateway elevation
+    drops below MinGatewayElevationDeg (5 deg), feeder SNR plunges to -50 dB (total
+    blackout, 100% PDSCH BLER), yet m_interferenceCtrl still feeds the unpenalized
+    service-link SINR (+15 dB >> Qout = -5 dB) to NrUePhy::ReportDlCtrlSinr() -> RlfDetection().
+    Consequently, UE RLM/RLF never detects transparent feeder-link blackout or deep
+    rain fade (T310 never starts), leaving UEs permanently wedged on a dead bent-pipe
+    satellite, and gNB UL SRS SINR omits feeder degradation.
+- id: nr-m0-audit-1-nr-m0-39-ntn-rlc-am-ul-r
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrNtnRlcAm headerless retxQueueSize and NrUeMac::SendRetxData min TxOpp check
+    cause permanent UL deadlock on first UL AM retransmission
+  spec_refs:
+  - 3GPP TS 38.322 Sec. 5.5
+  - 3GPP TS 38.321 Sec. 5.4.5
+  files:
+  - contrib/nr/model/ntn/nr-ntn-rlc-am.cc
+  - contrib/nr/model/nr-ue-mac.cc
+  test_suites:
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: In NrNtnRlcAm::ProcessStatusPdu() (line 871) and ExpirePollRetransmitTimer()
+    (line 1185), m_retxBytes accumulates raw SDU payload size (entry.sdu->GetSize())
+    without the 4-byte (18-bit SN) or 3-byte (12-bit SN) RLC AM header, and SendBufferStatusReport()
+    (line 459) reports r.retxQueueSize = m_retxBytes. When UE NrUeMac::SendRetxData()
+    (nr-ue-mac.cc:1101-1107) receives any UL grant with room >= L + 3, it computes
+    bytes = TxOppFitting(L, room) = L and calls NotifyTxOpportunity(L). NrNtnRlcAm::DoNotifyTxOpportunity(L)
+    (lines 599-633) subtracts hdrOverhead = 4 B (or 3 B), transmits SI_FIRST of L
+    - 4 B (isLastSeg == false), leaves entry.retxOffset = L - 4, and reports r.retxQueueSize
+    = 4 (or 3). On every subsequent UL grant regardless of TB size, SendRetxData()
+    sees TxOppFitting(4, room) = 4 < RLC_AM_MIN_TXOP_BYTES (7) and skips NotifyTxOpportunity
+    forever. Because isLastSeg was false, retxCount never increments (maxRetxThreshold
+    RLF never fires) and no poll is set, causing a permanent, unrecoverable UL deadlock
+    on the very first UL AM retransmission.
+- id: nr-m0-audit-1-nr-m0-40-rlc-am-status-n
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrRlcAm permanently deadlocks SRB1 and AM DRBs when STATUS PDU NACK covers
+    POLL_SN without sending BSR or re-arming m_bsrTimer
+  spec_refs:
+  - 3GPP TS 38.322 Sec. 5.3.2
+  - 3GPP TS 38.322 Sec. 5.5
+  - 3GPP TS 38.321 Sec. 5.4.5
+  files:
+  - contrib/nr/model/nr-rlc-am.cc
+  test_suites:
+  - nr-ntn-phase2
+  - nr-ntn-timing-sync-test
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: In NrRlcAm::DoReceivePdu() (lines 1171-1305, used unconditionally by
+    SRB1 and standard AM DRBs), when a STATUS PDU NACKs a lost PDU (e.g., SN=0) while
+    covering POLL_SN (e.g., SN=1), DoReceivePdu() moves SN=0 into m_retxBuffer, cancels
+    m_pollRetransmitTimer, and returns without calling DoTransmitBufferStatusReport()
+    or re-arming m_bsrTimer. Because NrRlcAm::BufferStatusReportTimer defaults to
+    20 ms while PollRetransmitTimer (>= 200 ms) and ReorderingTimer (>= 100 ms) are
+    much longer in NTN, m_bsrTimer stops while TX/RETX buffers are empty before the
+    STATUS PDU arrives; once STATUS arrives and cancels m_pollRetransmitTimer, neither
+    side has any running timer and SRB1 / AM DRBs permanently deadlock. Likewise,
+    ExpirePollRetransmitTimer() (line 1645) sends a single BSR without re-arming m_bsrTimer,
+    deadlocking permanently if that UL BSR TB is lost or a grant is smaller than the
+    retx PDU.
+- id: nr-m0-audit-1-nr-m0-41-rlc-um-idle-bsr
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrRlcUm::DoTransmitPdcpPdu never arms m_bsrTimer on idle-to-active transition,
+    causing permanent UL deadlock if initial SR or BSR is lost
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.4.4
+  - 3GPP TS 38.321 Sec. 5.4.5
+  files:
+  - contrib/nr/model/nr-rlc-um.cc
+  test_suites:
+  - nr-ntn-phase2
+  - nr-ntn-timing-sync-test
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'In NrRlcUm::DoTransmitPdcpPdu() (lines 155-163), an idle UM bearer calls
+    DoTransmitBufferStatusReport() once without starting m_bsrTimer (RestartBsrTimer()
+    is only called from DoNotifyTxOpportunity and ExpireBsrTimer). NrUeMac transitions
+    m_srState from TO_SEND to ACTIVE on SR #1 and relies solely on periodic RLC DoTransmitBufferStatusReport()
+    calls to re-trigger SR retries up to sr-TransMax (nr-ue-mac.cc:546, 748-760).
+    If initial SR #1, its UL DCI, or the initial bootstrap SHORT_BSR TB is lost (especially
+    under NTN HARQ-disabled mode or low-SNR edges), no periodic BSR ever fires and
+    the UM uplink permanently deadlocks.'
+- id: nr-m0-audit-1-nr-m0-42-pdcp-reordering
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrPdcp permanently deadlocks RX reordering when EnableReordering=true and
+    ReorderingTimer=Time(0) (ms0)
+  spec_refs:
+  - 3GPP TS 38.323 Sec. 5.2.2.1
+  - 3GPP TS 38.331 Sec. 6.3.2
+  files:
+  - contrib/nr/model/nr-pdcp.cc
+  test_suites:
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: NrPdcp::ReorderingTimer explicitly permits Time(0) (3GPP t-Reordering
+    = ms0) via MakeTimeChecker(Time(0), Seconds(10)) (lines 110-114). However, DoReceivePdu()
+    (line 674) and ExpireReorderingTimer() (line 446) guard scheduling with && !m_reorderingTimerVal.IsZero().
+    When EnableReordering=true and ReorderingTimer=Time(0), any lost SN freezes m_rxDeliv
+    forever because ExpireReorderingTimer() is never scheduled — inverting ms0 (immediate
+    expiry) into infinity and permanently deadlocking RX delivery once the gap forms.
+- id: nr-m0-audit-1-nr-m0-43-rlc-um-ooo-wind
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrRlcUm OutOfOrderDelivery retains stale window-edge segments and silently
+    stitches corrupted SDUs before advancing window
+  spec_refs:
+  - 3GPP TS 38.322 Sec. 5.2.2.2
+  files:
+  - contrib/nr/model/nr-rlc-um.cc
+  test_suites:
+  - nr-test-rlc-um-rx
+  - nr-test-rlc-um-e2e
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'In NrRlcUm::DiscardIncompleteSegments() (lines 954-966), givenUp(value)
+    returns false for any SN outside the reordering window, misclassifying an evicted
+    predecessor behind (VR(UH) - WindowSize) as still ahead of VR(UH), so a stale
+    trailing-edge segment (e.g., m_outOfOrderSegments[514].m_head when window is [514,
+    2)) is erroneously retained. Then in DoReceivePdu() (lines 574-590), DeliverOutOfOrder(seqNumber)
+    executes BEFORE m_vrUh advances on an out-of-window SN: when a later wrapped SN=513
+    arrives with NO_LAST_BYTE, DeliverSegmentedSdu(514) concatenates the new SN=513
+    tail onto the 1023-PDU-old SN=514 head and delivers a silently corrupted SDU to
+    PDCP/IP.'
+- id: nr-m0-audit-1-nr-m0-44-partial-harq-di
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Rel-17 partial HARQ feedback disabling starves up to 100% of feedback-enabled
+    HARQ processes via FirstAvailableId() hash order
+  spec_refs:
+  - 3GPP TS 38.331 downlinkHARQ-FeedbackDisabled-r17
+  - 3GPP TS 38.331 uplinkHARQ-Mode-r17
+  - 3GPP TS 38.321 Sec. 5.3.2
+  - 3GPP TS 38.321 Sec. 5.4.2.1
+  files:
+  - contrib/nr/model/nr-mac-scheduler-ns3.cc
+  - contrib/nr/model/nr-mac-harq-vector.h
+  test_suites:
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'In DoScheduleDlData() (nr-mac-scheduler-ns3.cc:1834-1915) and DoScheduleUlData()
+    (lines 2081-2129), Rel-17 partial HARQ feedback disabling (e.g., 32-HARQ with
+    PIDs 0..15 feedback-enabled and PIDs 16..31 feedback-disabled, mask = 0xFFFF0000,
+    BlindHarqRetxCount == 0) calls ue->m_dlHarq.Insert(&id, harqProcess), which invokes
+    NrMacHarqVector::FirstAvailableId() (nr-mac-harq-vector.h:164-174). Because NrMacHarqVector
+    iterates a std::unordered_map from bucket 31 down to 0, Insert() selects disabled
+    PID 31, immediately calls Erase(31) (making PID 31 inactive again), and rotates
+    DCI to SelectNextDisabledHarqId(). On every subsequent slot, FirstAvailableId()
+    hits PID 31 again. Result: 0% of transmissions ever use any of the feedback-enabled
+    HARQ processes (including SRB1 RRC signaling); even for partial mid-range masks,
+    once higher PIDs fill, scheduling stalls permanently on the disabled bit and starves
+    all enabled PIDs behind it in hash order.'
+- id: nr-m0-audit-1-nr-m0-45-sched-ul-harq-l
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Permanent UL HARQ process leak and silent loss of UL HARQ retransmissions
+    when ulSymAvail == 0
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.4.2.1
+  files:
+  - contrib/nr/model/nr-mac-scheduler-ns3.cc
+  - contrib/nr/model/nr-mac-scheduler-harq-rr.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: Unlike DoScheduleDl() (nr-mac-scheduler-ns3.cc:3013-3022), DoScheduleUl()
+    (lines 2645-2656) calls ScheduleUlHarq() when ulSymAvail == 0 (e.g., when SRS
+    + RACH Msg3 + Msg3 retx consume all slot symbols) without re-queuing eligibleUlHarq
+    into m_ulHarqToRetransmit. In NrMacSchedulerHarqRr::ScheduleUlHarq() (lines 514-627),
+    the loop condition (symAvail > 0 || !spans.empty()) is immediately false on i=0,
+    so zero NACKs are pushed back to m_ulHarqToRetransmit. Every pending NACKed UL
+    HARQ process stays stranded in m_active=true, m_status=RECEIVED_FEEDBACK forever
+    because ResetExpiredHARQ() (lines 1435-1441) explicitly skips RECEIVED_FEEDBACK,
+    permanently leaking UL HARQ processes until NrMacHarqVector exhausts and UL scheduling
+    deadlocks.
+- id: nr-m0-audit-1-nr-m0-46-ue-mac-small-gr
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrUeMac::SendNewData drops 100% of UL TX/RETX payload when tbLimit < activeLcs
+    * 9, causing UL deadlock and SRB1 starvation
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.4.3.1
+  files:
+  - contrib/nr/model/nr-ue-mac.cc
+  test_suites:
+  - nr-ntn-phase2
+  - nr-ntn-timing-sync-test
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: In NrUeMac::SendNewData() (lines 1276-1325), before invoking SendRetxData()
+    or SendTxData(), UE MAC checks if (m_ulDciTotalUsed + activeLcs * MinDataSubPduBytes()
+    > tbLimit) (where MinDataSubPduBytes() = 9 B and tbLimit = tbSize - 5 B) and skips
+    the entire phase when true. For a UE with 3 active UL logical channels (e.g.,
+    SRB1 + 2 DRBs) given a 25-byte UL grant (tbLimit = 20 B, typical at low-elevation
+    NTN MCS 0 or SR bootstrap grants), 3 * 9 = 27 > 20 causes UE MAC to send 0 RLC
+    payload bytes even though SendTxData() serves LCs sequentially in priority order
+    and can fit 2 sub-PDUs (including an entire SRB1 RRC message). Repeating grants
+    leave BSR unchanged, causing permanent UL deadlock, SRB1 signaling starvation,
+    and spurious RLC max-retx RLF when activeLcsRetx * 9 > tbLimit.
+- id: nr-m0-audit-1-nr-m0-47-ue-mac-rach-cou
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrUeMac RACH counter wraparound to 255 runaway attempts and incomplete DoReset()
+    leaving uncancelled timers and stale HARQ buffers
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.1.1
+  - 3GPP TS 38.321 Sec. 5.1.4
+  - 3GPP TS 38.321 Sec. 5.12
+  files:
+  - contrib/nr/model/nr-ue-mac.cc
+  - contrib/nr/model/nr-ue-mac.h
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-cho-group-ho
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: (1) Neither DoStartContentionBasedRandomAccessProcedure() (line 1493),
+    RecvRaResponse() (line 880), nor DoReset() (lines 1621-1647) resets m_preambleTransmissionCounter,
+    and RaResponseTimeout() (line 1459) checks strict equality (m_preambleTransmissionCounter
+    == preambleTransMax + 1). After a prior failed RA (counter == preambleTransMax
+    + 1) or fallback to a cell with smaller preambleTransMax, the next timeout increments
+    past the threshold and wraps around uint8_t through 255 consecutive runaway RACH
+    attempts (>150 s in GEO NTN). (2) DoReset() sets m_rachConfigured=false without
+    cancelling m_raContentionResolutionEvent or the untracked StartWaitingForRaResponse
+    timer (nr-ue-mac.cc:1539, ~540 ms in GEO), so post-reset timeout triggers NS_ASSERT_MSG(m_rachConfigured)
+    abort or spuriously re-arms m_waitingForRaResponse. (3) Neither DoReset() nor
+    RecvRaResponse() flushes m_miUlHarqProcessesPacket, contaminating new-cell Msg3
+    HARQ process 0 with stale pre-HO/RLF packets.
+- id: nr-m0-audit-1-nr-m0-48-sched-olla-defe
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrMacSchedulerNs3::ProcessHARQFeedbacks re-penalizes OLLA offset on every
+    deferred slot for a single NACK, collapsing MCS to 0
+  spec_refs:
+  - 3GPP TS 38.214 Sec. 5.1.3.1
+  files:
+  - contrib/nr/model/nr-mac-scheduler-ns3.cc
+  test_suites:
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'Orthogonal to M1-04 (dB-vs-MCS AMC application): DoSchedDlTriggerReq()
+    (lines 3124, 3190) and DoSchedUlTriggerReq() (lines 3220, 3288) merge previously
+    deferred NACKs from m_dlHarqToRetransmit/m_ulHarqToRetransmit into harqFeedback
+    and then call ProcessHARQFeedbacks() (lines 1331-1391) on all entries including
+    already-processed deferred NACKs (m_status == RECEIVED_FEEDBACK). Consequently,
+    whenever a single real NACK is deferred across D slots (due to HD-FDD blocking,
+    symbol exhaustion, or resource contention), ProcessHARQFeedbacks() subtracts m_ollaStepSizeDb
+    * (1 - m_ollaTargetBler) (-0.45 dB) on EVERY deferred slot, slamming m_dlOllaOffsetDb/m_ulOllaOffsetDb
+    to the -15 dB floor (MCS 0) from a single NACK and requiring 300 consecutive ACKs
+    to recover.'
+- id: nr-m0-audit-1-nr-m0-49-sched-harq-time
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: ResetExpiredHARQ ignores CellSpecificKoffset under default HarqTimeoutSlots==0
+    and unwired m_tbGenId causes delayed-ACK PID aliasing
+  spec_refs:
+  - 3GPP TS 38.213 Sec. 4.1
+  - 3GPP TS 38.321 Sec. 5.3.2
+  - 3GPP TS 38.321 Sec. 5.4.2.1
+  files:
+  - contrib/nr/model/nr-mac-scheduler-ns3.cc
+  - contrib/nr/model/nr-gnb-mac.cc
+  - contrib/nr/model/nr-phy-mac-common.h
+  - contrib/nr/model/nr-spectrum-phy.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: '(1) NrMacSchedulerNs3::ResetExpiredHARQ() (lines 1443-1459) uses maxHarqTimer
+    = (m_harqTimeoutSlots > 0) ? m_harqTimeoutSlots : GetNumHarqProcess(), ignoring
+    CellSpecificKoffset (GetDlK1Delay / GetUlK2Delay) whenever default HarqTimeoutSlots
+    == 0, prematurely expiring active NTN HARQ processes after 16/32 slots while feedback
+    is still in flight at K_offset + 5 slots. (2) HarqProcess::m_tbGenId is assigned
+    on TX (lines 1825, 2079) and HarqInfo::m_tbGenId exists (nr-phy-mac-common.h:712),
+    but m_tbGenId is never propagated through DCI/ExpectedTb/HarqInfo or checked in
+    NrGnbMac::DoDlHarqFeedback() (nr-gnb-mac.cc:1265-1271) or ProcessHARQFeedbacks().
+    When a timed-out PID is re-allocated to TB #2 and TB #1''s delayed ACK arrives,
+    DoDlHarqFeedback() wipes TB #2''s active PacketBurst retx buffer and ProcessHARQFeedbacks()
+    erases active TB #2 from m_dlHarq.'
+- id: nr-m0-audit-1-nr-m0-50-gnb-mac-fdd-ul-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrGnbMac::DoSlotUlIndication never refreshes UE m_beamId on FDD UL BWPs,
+    causing analog-beamforming UL co-scheduling collisions
+  spec_refs:
+  - 3GPP TS 38.214 Sec. 6.1
+  files:
+  - contrib/nr/model/nr-gnb-mac.cc
+  test_suites:
+  - nr-ntn-timing-sync-test
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: NrGnbMac::DoSlotDlIndication() (lines 851-862) refreshes every attached
+    UE's m_beamId in the scheduler every DL slot via CschedUeConfigReq, whereas DoSlotUlIndication()
+    (lines 928-990) has no beam refresh loop (and BeamChangeReport at line 1632 is
+    never called and truncates uint16_t RNTI to uint8_t). On any FDD UL-only BWP (including
+    all NTN FDD deployments), DoSlotDlIndication() never runs, leaving UL scheduler
+    UE m_beamId permanently frozen on BeamId(0,0) (from DoAddUe before RAR assigns
+    RNTI) or the initial attach beam. As UEs or LEO/MEO satellites move and beams
+    update, UL OFDMA and ScheduleUlHarq co-schedule UEs on distinct analog beams in
+    the same OFDM symbols, causing severe UL SINR collapse when the single-chain analog
+    receiver steers to only one UE's beam.
+- id: nr-m0-audit-1-nr-m0-51-sched-ul-ctrl-s
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrMacSchedulerNs3 appends UL CTRL starting at symbol 13 instead of 14 - m_ulCtrlSymbols,
+    aborting whenever UlCtrlSymbols >= 2
+  spec_refs:
+  - 3GPP TS 38.211 Sec. 6.3.2
+  files:
+  - contrib/nr/model/nr-mac-scheduler-ns3.cc
+  test_suites:
+  - nr-test-sched
+  - nr-test-tdd-ul-dl-regression
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: In NrMacSchedulerNs3::ScheduleDl() (line 2279, S slots) and ScheduleUl()
+    (line 2458, F/UL slots), UL CTRL is appended via AppendCtrlSym(GetSymbolsPerSlot()
+    - 1, m_ulCtrlSymbols, DciInfoElementTdma::UL, ...) instead of GetSymbolsPerSlot()
+    - m_ulCtrlSymbols. Whenever m_ulCtrlSymbols >= 2 (standard 2-symbol PUCCH Format
+    0/2 per TS 38.211 Sec. 6.3.2), the allocation spans symbols [13, 13 + m_ulCtrlSymbols)
+    (out-of-bounds symbol 14+), immediately aborting in DoScheduleUl() / ResourceAssignmentMatrix.
+- id: nr-m0-audit-1-nr-m0-52-f1-split-manage
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrNtnF1SplitManager leaks F1-U proxies on UE release causing UAF/BSR crashes
+    and RNTI-reuse bypass, and misses HO-in UEs and RNTI > 256
+  spec_refs:
+  - 3GPP TS 38.473 Sec. 8.3.3
+  - 3GPP TS 38.401 Sec. 8.2
+  - 3GPP TS 38.425 Sec. 5
+  files:
+  - contrib/nr/model/ntn/nr-ntn-f1-split.cc
+  - contrib/nr/model/ntn/nr-ntn-f1-split.h
+  test_suites:
+  - nr-ntn-f1-split
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: '(1) NrNtnF1SplitManager (nr-ntn-f1-split.cc:1180-1295) never hooks NrGnbRrc::ConnectionRelease
+    to detach/dispose NrNtnF1UProxy when a UE leaves via HO/CHO/RLF/release. Each
+    leaked proxy holds strong Ptr<NrPdcp>/Ptr<NrRlc> after RemoveUe() frees NrUeManager
+    and removes rnti from BwpManagerGnb/NrMacSchedulerNs3: in-flight DL DeliverToDuRlc
+    or orphaned RLC periodic BSR timers trigger immediate BwpManagerGnb::GetBwpIndex
+    NS_ASSERT_MSG("Unknown UE") crash (or std::out_of_range), in-flight UL DeliverToCuPdcp
+    invokes NrUeManager::DoReceivePdcpSdu() on freed NrUeManager memory (heap UAF
+    crash), and any subsequent UE reusing (rnti, drbId) hits the stale m_f1uProxies[key]
+    entry and permanently bypasses F1-U. (2) Install() hooks only ConnectionEstablished
+    and ConnectionReconfiguration, omitting HandoverEndOk — 100% of HO/CHO-in UEs
+    on target REGENERATIVE_DU satellites never get F1-U proxies attached. (3) AttachNewBearers()
+    caps its scan at rnti <= 256 (missing RNTI >= 257 as NrGnbRrc allocates up to
+    65535). (4) Neither DoDispose() nor destructor disconnects raw-this RRC trace
+    callbacks, cancels pending 5 ms AttachNewBearers events, or disposes m_f1cProxy/m_f1uProxies.'
+- id: nr-m0-audit-1-nr-m0-53-f1u-ddds-dead-t
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrNtnF1UProxy DDDS timer dies permanently after idle pause and releases DU
+    credit non-causally before feeder propagation delay
+  spec_refs:
+  - 3GPP TS 38.425 Sec. 5.4.2
+  - 3GPP TS 38.425 Sec. 5.5.2.1
+  files:
+  - contrib/nr/model/ntn/nr-ntn-f1-split.cc
+  test_suites:
+  - nr-ntn-f1-split
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'In NrNtnF1UProxy (nr-ntn-f1-split.cc:170-198, 335-379): (1) When SendDddsFeedback()
+    fires during idle startup/pause (m_inFlightDlBytes == 0 && m_cuPacingQueue.empty()),
+    it returns without rescheduling m_dddsEvent. Because TransmitPdcpPdu() only calls
+    ScheduleNextDdds() inside the stall branch (line 188) and never on the normal
+    TX path (lines 194-197), m_dddsEvent stays dead when traffic begins: dddsReportsSent
+    remains 0 and m_inFlightDlBytes climbs monotonically until crossing DuDesiredBufferBytes,
+    causing spurious DDDS stalls even while the DU buffer is empty. (2) SendDddsFeedback()
+    decrements m_inFlightDlBytes -= drained immediately at DU report generation time
+    t instead of upon CU reception at t + feedbackDelay (OnDddsFlushEvent), allowing
+    non-causal transmission prior to DDDS arrival and burst-dumping the entire pacing
+    queue when only the first DDDS report reaches CU under long GEO/MEO feeder delays.'
+- id: nr-m0-audit-1-nr-m0-54-f1u-switch-du-i
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrNtnF1UProxy::SwitchDuBearer destroys in-flight PDUs, swallows AM ACK confirmations,
+    and unpruned NrPdcp m_txSduBuffer causes SN window aliasing
+  spec_refs:
+  - 3GPP TS 38.401 Sec. 8.2.1.1
+  - 3GPP TS 38.425 Sec. 5.5.2.1
+  - 3GPP TS 38.323 Sec. 5.1.2
+  - 3GPP TS 38.323 Sec. 5.2.2.1
+  files:
+  - contrib/nr/model/ntn/nr-ntn-f1-split.cc
+  - contrib/nr/model/ntn/nr-ntn-f1-split.h
+  - contrib/nr/model/nr-pdcp.cc
+  test_suites:
+  - nr-ntn-f1-split
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'Distinct from DiscardTimer==0 tracked in M1-03: (1) NrNtnF1UProxy::ScheduleDeliverToDuRlc()
+    (nr-ntn-f1-split.cc:200-214) stores only EventId (not TransmitPdcpPduParameters),
+    so SwitchDuBearer()''s CancelPendingDuDeliveries() (line 392) permanently destroys
+    in-flight CU->DU PDCP PDUs unless recovered from CU PDCP, and SwitchDuBearer()/DoDispose()
+    fail to restore/clear SAP pointers on the old m_duRlc/m_cuPdcp. (2) NrNtnF1UProxy
+    inherits NrRlcSapUser without overriding NotifyTxPduDelivered(), silently discarding
+    all AM RLC delivery confirmations from DU NrRlcAm/NrNtnRlcAm. (3) NrPdcp::m_txSduBuffer
+    (nr-pdcp.cc:179-227, 549-609) is never pruned on AM delivery confirmation and
+    GetBufferedTxPdus() returns all non-expired entries up to full SN modulus (2x
+    the PDCP RX reordering window mod/2). When DiscardTimer > 0 and > mod/2 packets
+    have been sent within DiscardTimer, SwitchDuBearer() retransmits ancient already-delivered
+    SNs that fall inside [m_rxDeliv, m_rxDeliv + mod/2), causing UE NrPdcp::DoReceivePdu()
+    to treat them as future packets, advance m_rxDeliv past wraparound on t-Reordering
+    expiry, deliver stale duplicates, and drop the next ~mod/2 genuine packets (HFN/SN
+    desync; plus O(N^2) TX pruning blowup per packet).'
+- id: nr-m0-audit-1-nr-m0-55-real-ue-rrc-byp
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: UeRrcProtocolReal bypasses NrNtnF1CProxy for Ideal UL RRC messages in Real
+    RRC split-DU mode
+  spec_refs:
+  - 3GPP TS 38.473 Sec. 8.3.3
+  - 3GPP TS 38.473 Sec. 8.4.1
+  files:
+  - contrib/nr/model/nr-rrc-protocol-real-ue.cc
+  - contrib/nr/model/nr-rrc-protocol-real-gnb.h
+  - contrib/nr/model/nr-rrc-protocol-real-gnb.cc
+  test_suites:
+  - nr-ntn-f1-split
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'Incomplete M0-25 fix (commit 722d39cc fixed only NrUeRrcProtocolIdeal):
+    UeRrcProtocolReal::SetGnbRrcSapProvider() (nr-rrc-protocol-real-ue.cc:310) still
+    binds m_gnbRrcSapProvider directly to m_knownGnb.at(cellId)->GetRrc()->GetNrGnbRrcSapProvider()
+    instead of NrGnbRrcProtocolReal''s proxied provider. In REGENERATIVE_DU F1-split
+    mode with Real RRC (UseIdealRrc=false), DoSendIdealUeContextRemoveRequest() (RLF/HO
+    failure) and DoSendIdealBwpSwitchIndication() bypass NrNtnF1CProxy completely,
+    executing on gNB-CU after 5 ms out-of-order ahead of earlier UL SRB1 RRC messages
+    still queued on the F1-C feeder delay and tearing down CU context prematurely.'
+- id: nr-m0-audit-1-nr-m0-56-rrc-undisposed-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Undisposed RLC/PDCP bearers on UE/bearer release cause heap UAF crashes,
+    zombie-timer aborts, and leaked X2-U TEID SIGSEGV
+  spec_refs:
+  - 3GPP TS 38.331 Sec. 5.3.5.5.2
+  - 3GPP TS 38.331 Sec. 5.3.8.3
+  - 3GPP TS 38.322 Sec. 5.1.3
+  - 3GPP TS 38.323 Sec. 5.1.3
+  files:
+  - contrib/nr/model/nr-gnb-rrc.cc
+  - contrib/nr/model/nr-ue-rrc.cc
+  - contrib/nr/model/nr-radio-bearer-info.cc
+  test_suites:
+  - nr-ntn-cho-group-ho
+  - nr-ntn-phase2
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'ns-3 Object::~Object() does not call DoDispose(), and all NR RLC/PDCP
+    classes cancel scheduled timers only inside DoDispose(). (1) NrGnbRrc::RemoveUe()
+    (nr-gnb-rrc.cc:5130-5146), NrUeManager::DoDispose() (lines 381-398), and ReleaseDataRadioBearer()
+    (line 649) erase/destroy NrUeManager and DRB/SRB1 bearers without calling Dispose()
+    on NrUeManager or its NrRlc/NrPdcp entities: pending RLC timers survive via MakeEvent
+    Ptr/this and fire 10-600 ms later into BwpManagerGnb::GetBwpIndex(rnti, lcid)
+    -> immediate NS_ASSERT("Unknown UE") crash (or NrMacSchedulerNs3::DoSchedDlRlcBufferReq
+    NS_ABORT); pending NrPdcp::m_reorderingTimer fires into freed NrUeManager via
+    m_drbPdcpSapUser -> heap UAF crash; and skipping NrUeManager::DoDispose() leaks
+    m_x2uTeidInfoMap entries, causing nullptr SIGSEGV in DoRecvUeData() on subsequent
+    X2-U packets. (2) On UE, DisposeOldSrb1() (nr-ue-rrc.cc:4656), drbToReleaseList
+    (line 2913), and LeaveConnectedMode() (lines 4571, 4583) destroy m_srb1/m_drbMap
+    without Dispose() — and under Real RRC, RrcConnectionRelease triggers LeaveConnectedMode()
+    synchronously inside NrRlcAm::DoReceivePdu -> NrPdcp::DoReceivePdu, destroying
+    m_srb1 on the active call stack (synchronous heap UAF during stack unwind).'
+- id: nr-m0-audit-1-nr-m0-57-gnb-rrc-drbid-p
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrGnbRrc passes drbid instead of qfi in X2-U forwarding (100% DL drop/misrouting/crash)
+    and S1-AP E-RAB Release Indication
+  spec_refs:
+  - 3GPP TS 38.300 Sec. 9.2.3.2.1
+  - 3GPP TS 38.423 Sec. 9.2.1.1
+  - 3GPP TS 38.413 Sec. 8.2.4
+  files:
+  - contrib/nr/model/nr-gnb-rrc.cc
+  test_suites:
+  - nr-ntn-cho-group-ho
+  - nr-test-x2-handover
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'Two call sites in nr-gnb-rrc.cc pass drbid (= qfi + 2) into APIs expecting
+    qfi: (1) NrGnbRrc::DoRecvUeData() (line 4805) calls GetUeManager(rnti)->SendData(teidInfoIt->second.drbid,
+    params.ueData), where x2uTeidInfo.drbid was stored as drbid (e.g., 3 for QFI 1
+    at line 513). SendData() -> SendPacket() (line 1668) applies nr::Qfi2Drbid(3)
+    = 5: for a single-bearer UE, m_drbMap.find(5) misses and silently drops 100% of
+    X2-U forwarded DL packets; for a multi-bearer UE (QFI 1 + QFI 3), QFI 1 packets
+    are silently misrouted onto DRBID 5 (QFI 3); on chained HO (HANDOVER_LEAVING,
+    line 1725), GetDataRadioBearerInfo(5) hits NS_ABORT_IF crash. (2) NrUeManager::RecvIdealUeContextRemoveRequest()
+    (line 715) iterates m_drbMap and calls DoSendReleaseIndication(imsi, rnti, it.first
+    /*drbid*/) instead of it.second->m_qosFlowIdentity, causing MME/SGW/PGW to fail
+    to deactivate QFI 1 (permanently leaking its classifier/TEID) or delete the wrong
+    dedicated QFI 3.'
+- id: nr-m0-audit-1-nr-m0-58-s1ap-delay-prox
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Delayed S1-AP responses via NrNtnS1apDelayProxy cause nullptr SIGSEGV in
+    NrGnbRrc, cross-RNTI corruption, and proxy disposal UAF
+  spec_refs:
+  - 3GPP TS 38.413 Sec. 8.3.1
+  - 3GPP TS 38.413 Sec. 8.4.4
+  - 3GPP TS 36.413 Sec. 8.3.1
+  files:
+  - contrib/nr/model/nr-epc-gnb-application.cc
+  - contrib/nr/model/nr-gnb-rrc.cc
+  - contrib/nr/model/ntn/nr-ntn-s1ap-socket-proxy.cc
+  test_suites:
+  - nr-ntn-payload-architecture
+  - nr-ntn-cho-group-ho
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'Under NrNtnS1apDelayProxy (regenerative full-gNB feeder RTT of 20-500
+    ms): (1) NrEpcGnbApplication::DoUeContextRelease() (nr-epc-gnb-application.cc:241-265)
+    never removes imsi from m_imsiRntiMap, and DoInitialContextSetupRequest() (line
+    281) / DoPathSwitchRequestAcknowledge() (line 327) ignore the S1-AP gnbUeS1Id
+    and read stale rnti = m_imsiRntiMap[imsi]. If the UE detaches/RLFs during S1-AP
+    RTT, NrGnbRrc::DoDataRadioBearerSetupRequest() (line 4327), DoInitialContextSetupRequest()
+    (line 4265), and DoPathSwitchRequestAcknowledge() (line 4353) call GetUeManager(rnti)
+    (which returns nullptr) and dereference it -> immediate SIGSEGV (or if UE reconnected
+    with rnti2, deliver the stale S1-AP response to rnti2, causing NS_FATAL_ERROR
+    or duplicate DRBs). (2) NrNtnS1apDelayProxy::DoDispose() (lines 185-194) deletes
+    proxies and nulls m_realMmeSap/m_realGnbSap without cancelling pending Simulator::Schedule
+    events holding raw SAP pointers (UAF on disposal), and does not enforce SCTP FIFO
+    ordering when dynamic feeder delay shrinks.'
+- id: nr-m0-audit-1-nr-m0-59-gnb-rrc-ho-leav
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrUeManager::RecvHandoverPreparationFailure in HANDOVER_LEAVING cancels timeout
+    without releasing source UE context, causing permanent resource leak
+  spec_refs:
+  - 3GPP TS 38.300 Sec. 9.2.3.2
+  - 3GPP TS 36.423 Sec. 8.2.1
+  files:
+  - contrib/nr/model/nr-gnb-rrc.cc
+  test_suites:
+  - nr-ntn-cho-group-ho
+  - nr-test-tr36839-handover-failure
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: In NrUeManager::RecvHandoverPreparationFailure() (nr-gnb-rrc.cc:1868-1878),
+    when a target gNB aborts a reactive handover (e.g., target HandoverJoiningTimeout
+    or max RACH failure) and sends X2 HANDOVER PREPARATION FAILURE while source is
+    in HANDOVER_LEAVING, source cancels m_handoverLeavingTimeout and breaks without
+    releasing or removing the UE context (commented-out // SendRrcConnectionRelease()).
+    Because the UE already left the source cell and m_handoverLeavingTimeout is cancelled,
+    the source NrUeManager, C-RNTI, SRS config index, MAC/PHY/CCM UE entries, and
+    S1-U TEIDs remain permanently leaked while source keeps forwarding DL packets
+    over X2-U to the deleted target context.
+- id: nr-m0-audit-1-nr-m0-60-gnb-rrc-ho-drb-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Target gNB SetupDataRadioBearer ignores qfi, causing NS_ASSERT crash or DL
+    blackhole on handover after non-contiguous flow release
+  spec_refs:
+  - 3GPP TS 38.423 Sec. 9.1.1.1
+  - 3GPP TS 38.300 Sec. 9.2.3.2
+  files:
+  - contrib/nr/model/nr-gnb-rrc.cc
+  test_suites:
+  - nr-ntn-cho-group-ho
+  - nr-test-x2-handover
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: NrUeManager::SetupDataRadioBearer() (nr-gnb-rrc.cc:484-499) ignores its
+    qfi parameter and calls AddDataRadioBearerInfo() (lines 2649-2672), which assigns
+    sequential DRBIDs (3, 5, 6, ...), then asserts qosFlowId == qfi. Because NrEpcMmeApplication
+    monotonically increments flowCounter and never reuses released QFIs, activating
+    QFI 1 (DRB 3), QFI 3 (DRB 5), QFI 4 (DRB 6), releasing QFI 3, and then performing
+    any handover/CHO (or RLF reconnect calling ResetContextForFreshConnection()) causes
+    target DoRecvHandoverRequest() to allocate DRBID 5 for QFI 4 -> immediate NS_ASSERT_MSG("QFI
+    mismatch (3 != 4)") crash (or in release builds, 100% silent DL blackhole on QFI
+    4 because SendPacket looks up m_drbMap[Qfi2Drbid(4) = 6]).
+- id: nr-m0-audit-1-nr-m0-61-gnb-rrc-neighbo
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrGnbRrc::AddNeighbourMeasFrequency truncates dlBandwidth >= 30 MHz to uint8_t,
+    causing immediate NS_ABORT crash in Real RRC
+  spec_refs:
+  - 3GPP TS 38.331 Sec. 6.3.2
+  files:
+  - contrib/nr/model/nr-gnb-rrc.h
+  - contrib/nr/model/nr-gnb-rrc.cc
+  test_suites:
+  - nr-test-inter-freq-handover
+  - nr-test-ue-carrier-order
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: NrGnbRrc::AddNeighbourMeasFrequency(uint32_t arfcn, uint8_t dlBandwidth)
+    (nr-gnb-rrc.h:1205, 2218; nr-gnb-rrc.cc:3794-3818) takes and stores dlBandwidth
+    as uint8_t even though NrGnbNetDevice::GetBwpDlBandwidth() and MeasObjectEutra::allowedMeasBandwidth
+    are uint16_t in 100 kHz units (30 MHz = 300, 50 MHz = 500, 100 MHz = 1000, 400
+    MHz = 4000). Any neighbor bandwidth >= 30 MHz (including Ka-band NTN VSAT 50/100
+    MHz) silently truncates modulo 256 (e.g., 500 -> 244, 1000 -> 232), causing an
+    immediate NS_ABORT_MSG_IF("Bandwidth is not a multiple of 1 MHz") crash in NrRrcAsn1Header::SerializeSupportedBandwidth()
+    (nr-rrc-header.cc:88, 1359) on the first Real RRC RrcConnectionReconfiguration
+    carrying MeasConfig.
+- id: nr-m0-audit-1-nr-m0-62-stale-cross-cel
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Delayed cross-cell SIB2 lacks delivery-time cellId validation and overwrites
+    target-cell UL frequency, bandwidth, and RACH config
+  spec_refs:
+  - 3GPP TS 38.331 Sec. 5.2.2.2
+  - 3GPP TS 38.331 Sec. 5.2.2.4
+  files:
+  - contrib/nr/model/nr-rrc-protocol-real-gnb.cc
+  - contrib/nr/model/nr-rrc-protocol-ideal.cc
+  - contrib/nr/model/nr-ue-rrc.cc
+  test_suites:
+  - nr-ntn-cho-group-ho
+  - nr-ntn-timing-sync-test
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: NrGnbRrcProtocolReal::DoSendSystemInformation() (nr-rrc-protocol-real-gnb.cc:321-342,
+    with UseRealAirDelayForSib2=true adding up to ~130 ms NTN one-way delay) and NrGnbRrcProtocolIdeal::DoSendSystemInformation()
+    (nr-rrc-protocol-ideal.cc:411-430) check ueRrc->GetCellId() == cellId only at
+    send time and schedule RecvSystemInformation(msg) without cellId validation on
+    delivery. If the UE performs inter-frequency HO/CHO or RLF cell reselection to
+    Cell 2 before the delayed Cell 1 SIB2 arrives, NrUeRrc::DoRecvSystemInformation()
+    (nr-ue-rrc.cc:1505-1575) unconditionally overwrites the UE's target-cell UL ARFCN,
+    UL bandwidth, PHY uplink config, and MAC RACH config with Cell 1's parameters
+    (and triggers StartConnection() with Cell 1's config if in IDLE_WAIT_SIB2).
+- id: nr-m0-audit-1-nr-m0-63-asn1-rrc-setup-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: ASN.1 RRCSetup header overrun, LCID/QFI range abort, and X2 LoadInformation
+    2-byte length double-count crash Packet::EnableChecking()
+  spec_refs:
+  - 3GPP TS 38.331 Sec. 6.2.2
+  - ITU-T X.691
+  - 3GPP TS 38.423 Sec. 9.1.3.1
+  files:
+  - contrib/nr/model/nr-rrc-header.cc
+  - contrib/nr/model/nr-asn1-header.cc
+  - contrib/nr/model/nr-epc-x2-header.cc
+  test_suites:
+  - nr-test-asn1-encoding
+  - nr-test-rrc
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: (1) NrRrcConnectionSetupHeader::PreSerialize() (nr-rrc-header.cc:5203-5214)
+    sets nonCriticalExtension absent (bit 0 = 0) yet unconditionally writes 2 extra
+    bits, which Deserialize() (lines 5266-5278) skips; Deserialize() then calls GetSerializedSize()
+    -> PreSerialize() without resetting m_numSerializationPendingBits (left non-zero
+    by DeserializeBitset for non-byte-aligned messages), returning Q+2 bytes instead
+    of Q+1 bytes (6 of 8 bit alignments) -> immediate NS_FATAL_ERROR("Removing unexpected
+    header.") crash whenever Packet::EnableChecking() is enabled, plus 1-byte over-consumption
+    and corrupted re-serialization across NrAsn1Header subclasses. (2) SerializeDrbToAddModList()
+    (nr-rrc-header.cc:267, 326) restricts LCID to [3, 10] and QFI to [0, 15], asserting
+    on the 8th active DRB (LCID 11, under MAX_DRB=11) or QFI >= 16 (MME allows 64).
+    (3) NrEpcX2LoadInformationHeader constructor sets m_headerLength(6) (nr-epc-x2-header.cc:1078)
+    and SetCellInformationList() adds m_headerLength += 2 (line 1258), double-counting
+    2 bytes, leaving 2 uninitialized trailing bytes, and crashing Packet::EnableChecking()
+    on Deserialize().
+- id: nr-m0-audit-1-nr-m0-64-epc-sgw-teid-cr
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrEpcSgwApplication throws uncaught std::out_of_range crash on in-flight
+    DL packet after DeleteSessionRequest and PGW RemoveFlow UAF
+  spec_refs:
+  - 3GPP TS 29.281 Sec. 5.1
+  - 3GPP TS 23.401 Sec. 5.3.8
+  files:
+  - contrib/nr/model/nr-epc-sgw-application.cc
+  - contrib/nr/model/nr-epc-pgw-application.cc
+  test_suites:
+  - nr-test-rrc
+  - nr-test-x2-handover
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: '(1) NrEpcSgwApplication::DoRecvDeleteSessionRequest() (nr-epc-sgw-application.cc:451-456)
+    immediately erases teid from m_gnbByTeidMap and m_qfiByTeidMap before forwarding
+    DeleteSessionRequest over delayed S5-C to PGW. Any in-flight DL GTP-U packet arriving
+    on S5-U enters RecvFromS5uSocket() (line 166: m_gnbByTeidMap[teid] inserts 0.0.0.0)
+    -> SendToS1uSocket() (line 219: m_qfiByTeidMap.at(teid)) -> uncaught std::out_of_range
+    crash. (2) In NrEpcPgwApplication::NrUeInfo::RemoveFlow() (nr-epc-pgw-application.cc:70-92),
+    m_teidByFlowIdMap.erase(qfi) invalidates iterator it, and line 91 immediately
+    dereferences it->second under NS_LOG_INFO (heap UAF).'
+- id: nr-m0-audit-1-nr-m0-65-ntn-helper-cho-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrNtnHelper leaves CHO unregistered (0% CHO), never wires Doppler model to
+    NrSpectrumPhy, and leaks global 18-bit RLC/PDCP Config defaults
+  spec_refs:
+  - 3GPP TS 38.300 Sec. 9.2.3.4
+  - 3GPP TR 38.821 Sec. 6.1.3
+  - 3GPP TS 38.322 Sec. 6.2.2.3
+  files:
+  - contrib/nr/helper/ntn/nr-ntn-helper.cc
+  test_suites:
+  - nr-ntn-payload-architecture
+  - nr-ntn-cho-group-ho
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'Three concrete wiring defects in NrNtnHelper::InstallScenario(): (1)
+    When SetEnableCho(true, mode) is configured (lines 644-648, 871-874), NrNtnHelper
+    installs NrNtnChoAlgorithm and X2 interfaces but never calls RegisterServingCell()
+    or RegisterNeighborCell() on any satellite, so PrepareUe()/BuildCandidateConfigs()
+    return immediately on m_neighborCells.empty() and 0 CHO handovers ever execute.
+    (2) Lines 747-750 and 917-919 create res.dopplerModel (default EPHEMERIS_GNSS
+    non-zero CFO) and pass it to res.kpiCollector, but never bind SetNtnDopplerModel()
+    on any gNB or UE NrSpectrumPhy, causing silent PHY/KPI divergence and ignoring
+    user PreCompensationMode/FixedResidualCfoHz settings. (3) Lines 599-617 mutate
+    global Config::SetDefault for NrGnbRrc::QosFlowToRlcMapping, NrUeRrc::UseNtnRlcAm,
+    and NrPdcp 18-bit/reordering attributes only inside true branches with no else
+    reset, silently ignoring SetUseNtnRlcAm(false) and leaking 18-bit RLC/PDCP across
+    multi-scenario sweeps (or causing gNB 10-bit NrRlcAm vs UE 18-bit NrNtnRlcAm header
+    mismatch).'
+- id: nr-m0-audit-1-nr-m0-66-ntn-kpi-collect
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrNtnKpiCollector leaks raw-this handover trace callbacks (heap UAF) and
+    inflates throughput by 1,000,000x on multi-UE single snapshots
+  spec_refs:
+  - 3GPP TR 38.821 Sec. 6.1.1
+  files:
+  - contrib/nr/helper/ntn/nr-ntn-kpi-collector.cc
+  test_suites:
+  - nr-ntn-payload-architecture
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: '(1) NrNtnKpiCollector::Configure() (lines 79-89) connects raw-this callbacks
+    (OnUeHandoverStart/OnUeHandoverEndOk) to NrUeRrc traces, and neither ~NrNtnKpiCollector(),
+    DoDispose() (lines 38-54), nor re-Configure() calls TraceDisconnectWithoutContext()
+    — if NrNtnScenarioResult goes out of scope before simulation end, any subsequent
+    handover triggers heap UAF on freed NrNtnKpiCollector memory (and re-Configure()
+    double-counts handovers). (2) GetSummary() (lines 360-386) divides live cumulative
+    sink->GetTotalRx() by winSec = std::max(1e-6, m_samples.back().timeSec - m_samples.front().timeSec)
+    when m_samples.size() >= 2: on any multi-UE single-snapshot run (e.g., 2 UEs sampled
+    once -> m_samples.size()==2 with delta_t==0.0), winSec clamps to 1 us, inflating
+    reported throughput by 1,000,000x (1 Tbps for 1 Mbps traffic); and when sampling
+    covers a sub-window of traffic, dividing cumulative bytes by sub-window duration
+    systematically inflates throughput.'
+- id: nr-m0-audit-1-nr-m0-67-amc-subband-cqi
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrAmc corrupts/zeroes last subband CQI on all carrier bandwidths and reports
+    CQI=0 when MCS 0 succeeds, starving cell-edge OFDMA UEs
+  spec_refs:
+  - 3GPP TS 38.214 Sec. 5.2.1.4
+  - 3GPP TS 38.214 Sec. 5.2.2.1
+  - 3GPP TS 38.214 Sec. 5.2.2.5
+  files:
+  - contrib/nr/model/nr-amc.cc
+  test_suites:
+  - nr-test-ri-pmi
+  - nr-test-sched-ofdma-frequency-domain
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: (1) In NrAmc::GetSbMcs() and ExtractSbFromMat() (nr-amc.cc:373-403),
+    lastSubbandSize = sinrMat.GetNumCols() % subbandSize evaluates to 0 whenever nRbs
+    % subbandSize == 0 (e.g., 52 RBs / sb=4 in 10 MHz NR/NTN, 24, 48, 100 RBs), copying
+    0 RBs and forcing sbMcs.back() = 0 / sbCqis.back() = 0 unconditionally (permanently
+    blackholing the last subband when SubbandCqiClamping=false). When nRbs % subbandSize
+    != 0 (e.g., 50 RBs / sb=4), ExtractSbFromMat indexes iRb = sbIndex * lastSubbandSize
+    ([24, 26) instead of [48, 50)), reading the wrong PRBs, while CalcTbSizeForMimoMatrix()
+    (lines 528-534) uses wideband sinrMat.GetNumRbs() instead of subband PRB count.
+    (2) In CreateCqiFeedbackSiso() (lines 242-250) and GetWbCqiFromMcs() (lines 464-471),
+    passing MCS 0 (BLER <= 0.1) followed by failing MCS 1 leaves output pointing to
+    MCS 1 and decrements mcs to 0, reporting cqi = 0 ("out of range"), which starves
+    cell-edge/NTN OFDMA UEs (nr-mac-scheduler-ofdma.cc:376-387 skips cqi==0 RBGs)
+    and prematurely aborts MIMO rank-2 search in NrPmSearchFull.
+- id: nr-m0-audit-1-nr-m0-68-mimo-svd-precod
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: MIMO SVD precoder crashes on asymmetric nRx != nTx and boosts TX power by
+    rank; Sasaoka/WaterFilling rank selection has >4-port stack OOB and unsorted eigenvalues
+  spec_refs:
+  - 3GPP TS 38.211 Sec. 6.3.1.5
+  - 3GPP TS 38.214 Sec. 5.2.2.2
+  files:
+  - contrib/nr/model/nr-mimo-matrices-eigen.cc
+  - contrib/nr/model/nr-pm-search-ideal.cc
+  - contrib/nr/model/nr-pm-search-fast.cc
+  test_suites:
+  - nr-test-ri-pmi
+  - nr-ntn-phase2
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: '(1) NrIntfNormChanMat::ExtractOptimalPrecodingMatrices() (nr-mimo-matrices-eigen.cc:196-217)
+    allocates optPrecoders with (GetNumRows(), rank) = (nRx, rank) instead of (nTx,
+    rank) and loops i < m_numRows: any asymmetric MIMO (4T2R, 8T2R, 8T4R, 2T4R) immediately
+    crashes via dimension-mismatch assert in H * optPrecoders or OOB read on V(i,
+    j). Furthermore, it omits 1/sqrt(rank) normalization, making trace(W^H W) = rank
+    (illegal +3.01 to +6.02 dB TX power boost), and NrPmSearchIdeal::CreateCqiFeedbackMimo()
+    (nr-pm-search-ideal.cc:58-59) passes already-downsampled subband SINR into GetMaxMcsParams(sinr,
+    m_subbandSize) (double-subbanding). (2) GetSasaokaWidebandRank() (lines 82-124)
+    indexes 4-element std::array<double, 4> coeffs up to minDim = nTxPorts -> stack
+    buffer over-read UB for any gNB with > 4 TX ports (8..32 ports); both Sasaoka
+    and GetWaterfillingWidebandRank() (lines 133-152) assume unsorted ComplexEigenSolver
+    eigenvalues (HEigen.eigenvalues()) are sorted ascending (yielding 0/0 = NaN on
+    rank-deficient channels); and NrPmSearchFast::GetWidebandI1() (nr-pm-search-fast.cc:75-84)
+    passes H^H*H into ComputeMseMimo, squaring linear SNR to (H^H H)^2.'
+- id: nr-m0-audit-1-nr-m0-69-ofdma-sched-div
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrMacSchedulerOfdma divides by m_sym == 0, permanently poisoning PF metrics
+    to NaN and crashing QoS scheduler
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.3
+  - 3GPP TS 38.321 Sec. 5.4
+  files:
+  - contrib/nr/model/nr-mac-scheduler-ofdma.cc
+  - contrib/nr/model/nr-mac-scheduler-ue-info-pf.cc
+  - contrib/nr/model/nr-mac-scheduler-ue-info-qos.cc
+  - contrib/nr/model/nr-mac-scheduler-ue-info-qos.h
+  test_suites:
+  - nr-test-sched-ofdma-frequency-domain
+  - nr-test-sched-symbols-per-beam
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: (1) In NrMacSchedulerOfdma::ReapStarvedUeResources() (nr-mac-scheduler-ofdma.cc:219-222,
+    266-298), reaping the last allocated UE drops assignedResources.m_rbg to 0 and
+    sets assignedResources.m_sym = 0, then immediately passes assignedResources to
+    Assigned*Resources() and NotAssigned*Resources(), which divide by totAssigned.m_sym
+    == 0 -> NaN. (2) When active beams exceed symAvail, GetSymPerBeam() assigns beamSym
+    = 0, yet AssignDLRBG() (line 502) and AssignULRBG() (line 650) do not skip beamSym
+    == 0, dividing by 0 -> NaN. Once m_avgTput becomes NaN, Reset*SchedInfo() copies
+    it to m_lastAvgTput, permanently poisoning PF sorting for the rest of the simulation
+    and triggering immediate NS_ASSERT_MSG(weight > 0) crash in NrMacSchedulerOfdmaQos
+    (nr-mac-scheduler-ue-info-qos.h:178). (3) At MCS 0 when beamSym * numRbPerRbg
+    <= 3, CalculatePotentialTPutDl() floors GetPayloadSize() to 0, also crashing NrMacSchedulerOfdmaQos
+    on weight == 0.
+- id: nr-m0-audit-1-nr-m0-70-sched-lc-qos-un
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrMacSchedulerLcQos bytes/sec vs bytes/slot 1000x-8000x unit bug starves
+    non-GBR LCs and NrMacSchedulerLCG::AssignedData underflows unsigned buffer size
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.4.3.1
+  - 3GPP TS 23.501 Sec. 5.7.2
+  files:
+  - contrib/nr/model/nr-mac-scheduler-lc-qos.cc
+  - contrib/nr/model/nr-mac-scheduler-lcg.cc
+  test_suites:
+  - nr-test-sched-lc
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: '(1) In NrMacSchedulerLcQos::DoAssignBytesToDlLC() (nr-mac-scheduler-lc-qos.cc:78-85),
+    sumErabGueanteedBitRate sums m_eRabGuaranteedBitrateDl / 8 (bytes per SECOND)
+    and compares it directly against tbs (bytes per SLOT) without multiplying by slotPeriod.GetSeconds()
+    (a 1,000x-8,000x unit bug), starving 100% of non-GBR LCs whenever >= 2 active
+    GBR LCs exceed ~80 kbps total. (2) Lines 156 and 178 hardcode LCG ID 1 for every
+    GBR LC, duplicating allocations and crashing m_dlLCG.at(1) whenever a GBR LC resides
+    in any LCG != 1. (3) NrMacSchedulerLCG::AssignedData() (nr-mac-scheduler-lcg.cc:263)
+    computes unsigned uint32_t (size - rlcOverhead) >= m_rlcTransmissionQueueSize:
+    when NrMacSchedulerLcQos assigns 3..4 B to a DRB (or 3..6 B to DL SRB1), size
+    < rlcOverhead wraps to ~UINT32_MAX, silently zeroing the entire pending DL RLC
+    buffer estimate.'
+- id: nr-m0-audit-1-nr-m0-71-sched-cqi-avg-s
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: DlCqiReported divides per-layer SINR by m_ri, collapsing AVG_SINR MCS by
+    -3 to -6 dB at rank >= 2 and dividing by 0 when m_ri unset
+  spec_refs:
+  - 3GPP TS 38.214 Sec. 5.2.2.1
+  files:
+  - contrib/nr/model/nr-mac-scheduler-cqi-management.cc
+  - contrib/nr/model/nr-mac-scheduler-ue-info.cc
+  - contrib/nr/model/nr-phy-mac-common.h
+  test_suites:
+  - nr-test-sched-ofdma-frequency-domain
+  - nr-test-ri-pmi
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: Per TS 38.214 Sec. 5.2.2.1, CQI spectral efficiency is already per-layer,
+    yet NrMacSchedulerCQIManagement::DlCqiReported() (nr-mac-scheduler-cqi-management.cc:163-170)
+    divides sinr /= info.m_ri and stores it in m_dlSbMcsInfo. NrMacSchedulerUeInfo::GetDlMcs()
+    under McsCsiSource::AVG_SINR (nr-mac-scheduler-ue-info.cc:92-97) maps avgSinr
+    directly back to MCS without multiplying by rank, slashing MCS by -3.01 dB (rank
+    2) to -6.02 dB (rank 4) (~45% DL throughput loss on flat channels, e.g., MCS 14
+    instead of MCS 22 at CQI 12 rank 4). Moreover, DlCqiInfo::m_ri defaults to 0 (nr-phy-mac-common.h:435),
+    so any caller reporting m_sbCqi without setting m_ri divides by 0 (+inf or NaN
+    asserting in GetMcsFromSpectralEfficiency).
+- id: nr-m0-audit-1-nr-m0-72-nr-helper-dedic
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: NrHelper::ActivateDedicatedQosFlow(NetDeviceContainer) returns inside loop,
+    silently skipping all UEs except UE 0
+  spec_refs:
+  - 3GPP TS 23.501 Sec. 5.7
+  files:
+  - contrib/nr/helper/nr-helper.cc
+  test_suites:
+  - nr-test-qos-rule-classifier
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: NrHelper::ActivateDedicatedQosFlow(NetDeviceContainer ueDevices, NrQosFlow
+    flow, Ptr<NrQosRule> rule) (helper/nr-helper.cc:1426-1438) places `return qosFlowId;`
+    inside the `for (auto i = ueDevices.Begin(); ...)` loop body, silently activating
+    the dedicated QoS flow only on UE 0 and skipping all UEs 1..N-1 without error
+    or warning, causing multi-UE traffic to fall back to the default bearer/wrong
+    BWP.
+- id: nr-m0-audit-1-nr-m0-73-sidelink-ub-uaf
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nr
+  issue: sjeon87/nr#4
+  issue_item: null
+  title: Sidelink PSCCH comparator strict-weak-ordering UB, DoResetNrSlLcMap erase-iterator
+    UAF/infinite loop, and stale OLLA m_ackStep
+  spec_refs:
+  - 3GPP TS 38.321 Sec. 5.22
+  - 3GPP TS 38.214 Sec. 8.1.3.1
+  files:
+  - contrib/nr/model/sidelink/nr-sl-spectrum-phy.cc
+  - contrib/nr/model/sidelink/nr-sl-ue-mac.cc
+  - contrib/nr/model/sidelink/nr-sl-olla-mcs-controller.cc
+  test_suites:
+  - nr-sl-interference-test
+  - nr-sl-olla-mcs-controller-test
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'Three concrete sidelink critical-path bugs: (1) operator< for NrSlSpectrumPhy::SlCtrlSigParamInfo
+    (nr-sl-spectrum-phy.cc:1541-1549) returns (a.sinrAvg > b.sinrAvg) || (a.index
+    < b.index), missing (a.sinrAvg == b.sinrAvg) && — so whenever a.sinrAvg < b.sinrAvg
+    and a.index < b.index, both a < b and b < a are true, violating strict weak ordering
+    for std::multiset (C++ UB / RB-tree corruption). (2) NrSlUeMac::DoResetNrSlLcMap()
+    (nr-sl-ue-mac.cc:1760-1777) calls m_nrSlLcInfoMap.erase(it) without advancing
+    it = erase(it), causing immediate UAF / infinite loop whenever any SL DRB (lcId
+    > 3) exists. (3) NrSlOllaMcsController::TargetBler attribute / SetTargetBler()
+    (nr-sl-olla-mcs-controller.cc:41-45, 633-656) never recomputes m_ackStep (only
+    SetNackPenaltyStep does), leaving closed-loop OLLA converging to the wrong BLER
+    (default 10% instead of configured TargetBler).'
+- id: nbiot-m0-audit-1-nbiot-m0-dl-fb-disabled-
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: null
+  title: Exclude feedback-disabled DL TBs from UE HARQ Chase combining and NDI duplicate
+    suppression
+  spec_refs:
+  - 3GPP TS 36.321 Sec. 5.3.2.2
+  - 3GPP TR 36.763 Sec. 6.2.2
+  files:
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  test_suites:
+  - nb-iot-harq-and-energy
+  - nb-iot-system
+  depends_on: []
+  status: verified
+  commit: 8bc4412d98acf67918efd757a5366f1c30d9134d
+  audit_status: approved
+  rationale: 'Commit 2a99341 excluded Rel-17 NTN feedback-disabled UL grants from
+    eNB PHY Chase combining and eNB MAC RecordRxMacOutcome(), but omitted the exact
+    downlink mirror at the UE. In NbIotUePhy::EndRx (model/nb-iot-phy.cc:2083-2112),
+    isDlDataHarq does not check !p->dci.harqFeedbackDisabled, so feedback-disabled
+    DL-SCH TBs still query m_getDlHarqSinrCb and mutate m_updateDlHarqSinrCb soft
+    buffers. In NbIotUeMac::HandleNpdschRx (model/nb-iot-mac.cc:3067-3095), m_dlHarq->RecordRxMacOutcome(harqId,
+    ndi, decodedData) is invoked unconditionally without checking !pendingDlDci.harqFeedbackDisabled.
+    Under Rel-17 NTN HarqFeedbackDisabled=true (where every DL grant is a brand-new
+    TB toggling the 1-bit NDI with no retransmissions), if TB #1 on HARQ process h
+    (ndi=true) decodes and TB #2 (ndi=false) misses NPDCCH or is blocked by HD-FDD
+    UL TX/visibility loss, then brand-new TB #3 (ndi=true, cleanly decoded at PHY)
+    triggers RecordRxMacOutcome(h, true, true) -> alreadyDecoded=true and is silently
+    dropped at UE MAC. Conversely, if TB #1 fails on NPDSCH and TB #2 misses NPDCCH,
+    NbIotUePhy::EndRx illegally Chase-combines TB #1''s soft SINR into unrelated brand-new
+    TB #3, distorting SINR and BLER. Feedback-disabled DL TBs also corrupt soft-buffer
+    and delivery state if mixed with feedback-enabled TBs on the same HARQ process.
+    Fix by gating UE DL Chase combining on !p->dci.harqFeedbackDisabled (keeping failed
+    callback delivery to clear pending DL DCI if desired) and bypassing m_dlHarq->RecordRxMacOutcome()
+    when pendingDlDci.harqFeedbackDisabled is true.'
+- id: nbiot-m0-audit-1-nbiot-m0-ntn-dl-slot-fee
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: nb-iot
+  issue: sjeon87/nb-iot#2
+  issue_item: null
+  title: Fix Transparent NTN feeder-delay drift detaching NPDSCH from NPDCCH past
+    k0 DCI window
+  spec_refs:
+  - 3GPP TS 36.213 Sec. 16.4.1
+  - 3GPP TR 36.763 Sec. 6.2.1
+  files:
+  - contrib/nb-iot/model/nb-iot-phy.cc
+  - contrib/nb-iot/model/nb-iot-phy.h
+  - contrib/nb-iot/model/nb-iot-mac.cc
+  test_suites:
+  - nb-iot-ntn-model
+  - nb-iot-system
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'In LEO/MEO NTN Transparent payload mode, NbIotEnbMac::ReserveDlSlot
+    reserves a combined [NPDCCH, k0, NPDSCH] window via NbIotEnbPhy::ReserveMacDlWindow
+    (model/nb-iot-phy.cc:946-959), which converts [txStart, endTime) to air time using
+    live ComputeFeederOneWayDelay() at reservation time t0 with zero drift margin,
+    and then schedules SendNpdcch (at t1=txStart) and SendNpdsch (at t2=txStart+pdcchDur+k0)
+    separately. Both calls independently enter NbIotEnbPhy::EnqueueDlTx (model/nb-iot-phy.cc:962-981)
+    and re-evaluate live ComputeFeederOneWayDelay() at t1 and t2. During any receding
+    satellite pass (feeder delay strictly increasing, ~10-25 us/s in LEO), if periodic
+    SendBroadcastBeacon()/SendSib31() (respectMacReservations=true) fires before t2
+    and defers NPBCH (1 ms) + SIB31-NB (16+ ms) directly onto the exact reservation
+    boundary endTime+F(t0), then when SendNpdsch executes at t2 > t0 its air-time
+    end endTime+F(t2) exceeds endTime+F(t0) by ~50-100 ns (over just 6 ms of LEO flight),
+    overlapping the deferred NPBCH. FindFreeAirSlot then shoves NPDSCH past NPBCH
+    + SIB31-NB, delaying NPDSCH by pdschDur + 1 ms + sib31Dur (>= 23 ms for default
+    LEO CE0 RAR/Msg4/data and > 140 ms in CE2), which exceeds NbIotUePhy::PendingDlDci::expiresAt
+    (dciEndTime + k0 + 20 ms at model/nb-iot-phy.cc:1549) and causes deterministic
+    silent DTX drops of high-SNR NPDSCH bursts (DL-SCH data, RAR, Msg4, and Paging).
+    Worse, if a second MAC DL burst is queued 1 ms behind the first, the deferred
+    1 ms NPBCH squeezes into the 1 ms inter-burst gap and shoves TB #1''s NPDSCH directly
+    onto TB #2''s reserved NPDCCH slot, pushing TB #2''s NPDCCH and NPDSCH back-to-back
+    (0 ms < k0 = 4 ms) and cascading into dropping both bursts. Fix by atomically
+    booking paired NPDCCH/NPDSCH air slots or locking the reservation''s feeder-delay
+    epoch / adding drift-safe coordination so EnqueueDlTx never splits a reserved
+    NPDCCH+k0+NPDSCH pair past the k0 timing contract.'
+- id: emtc-m0-audit-1-emtc-m0-catm2-cemodeb-wi
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: null
+  title: Cat-M2 UEs in CE Mode B illegally allocate 4 narrowbands / 24 PRBs instead
+    of 1 narrowband / 6 PRBs
+  spec_refs:
+  - 3GPP TS 36.212 Sec. 5.3.3.1.11 (DCI 6-0B)
+  - 3GPP TS 36.212 Sec. 5.3.3.1.13 (DCI 6-1B)
+  - 3GPP TS 36.213 Sec. 7.1.6 & Sec. 8.1
+  - 3GPP TS 36.306 ce-PDSCH-PUSCH-MaxBandwidth-r14
+  - 3GPP TS 36.331 ce-PDSCH-MaxBandwidth-r14 / ce-PUSCH-MaxBandwidth-r14
+  files:
+  - contrib/emtc/model/emtc-scheduler.cc
+  - contrib/emtc/model/emtc-ue-phy.cc
+  - contrib/emtc/model/emtc-common.cc
+  - contrib/emtc/model/emtc-error-model.cc
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'Per 3GPP TS 36.212 Sec. 5.3.3.1.11 (DCI format 6-0B) and Sec. 5.3.3.1.13
+    (DCI format 6-1B), TS 36.306 (ce-PDSCH-PUSCH-MaxBandwidth-r14), and TS 36.331
+    (ce-PDSCH-MaxBandwidth-r14 / ce-PUSCH-MaxBandwidth-r14), wideband 5 MHz (4 narrowbands
+    / 24 PRBs) allocation for Cat-M2 UEs is restricted to CE Mode A; in CE Mode B,
+    both PDSCH and PUSCH are strictly limited to a single 1.4 MHz narrowband (1 NB
+    / max 6 PRBs). Currently EmtcScheduler::TryScheduleDlUe (emtc-scheduler.cc:599-600),
+    EmtcScheduler::TryScheduleUlUe (emtc-scheduler.cc:700-701), EmtcPfScheduler::RankUes
+    (emtc-scheduler.cc:880-881), EmtcUePhy::SendUlData (emtc-ue-phy.cc:927), EmtcCommon::GetEffectiveItbs
+    / GetTbsBits (emtc-common.cc:285, 312), and EmtcErrorModel::ComputeDataBler (emtc-error-model.cc:225)
+    gate 4-NB / 24-PRB allocation solely on CAT_M2 without checking CE_MODE_B. Consequently,
+    any Cat-M2 UE operating in CE Mode B (including RACH escalation to CE2/CE3) in
+    a >= 5 MHz cell: (1) spreads 23 dBm UE UL TX power across 24 PRBs instead of 6
+    PRBs, causing an immediate -6.02 dB UL SNR / MCL collapse, 4x more UL repetitions
+    across 4x the narrowbands (16x UL capacity waste), and 100% narrowband exhaustion
+    in a 5 MHz cell; and (2) on DL/UL hits the 936-bit CE Mode B TBS cap at 24 PRBs,
+    stepping I_TBS down from 9 (936 bits at 6 PRBs) to I_TBS=1 (872 bits, lower TBS
+    at 4x bandwidth) while shifting ComputeDataBler''s 50%-BLER threshold by up to
+    10.0 dB (+4.5 dB for MCS 9 down to -5.5 dB for I_TBS=1).'
+- id: emtc-m0-audit-1-emtc-m0-pucch-dl-pusch-c
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: null
+  title: Unscheduled UL PUCCH (BSR/CQI) clobbers authorized HD-FDD DL PDSCH and overlaps
+    active UL PUSCH/PRACH
+  spec_refs:
+  - 3GPP TS 36.213 Sec. 4.3 (HD-FDD Type B switching guard)
+  - 3GPP TS 36.213 Sec. 10.1.1 (Single-carrier UL PUSCH/PUCCH exclusion)
+  - 3GPP TS 36.101 Sec. 6.2.2 (UE Power Class 3 max 23 dBm)
+  files:
+  - contrib/emtc/model/emtc-ue-phy.cc
+  - contrib/emtc/model/emtc-ue-phy.h
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'EmtcUePhy::SendUlControl (emtc-ue-phy.cc:1031-1107) gates unscheduled
+    UL PUCCH transmissions (targetEnbAbsSf == 0, i.e., periodic BSR/CQI and NotifyUlDataQueued
+    triggered BSR) only on m_dlAccumulators, m_rxBusyUntil + m_hdFddSwitchGuard, and
+    m_ulPucchWindows, leaving two concrete P0 protocol violations: (1) It ignores
+    m_authorizedDlGrants (and active DL rep-0 receptions whose EndRx has not yet fired).
+    When a DL MPDCCH completes at (S - 1) + d, m_dlAccumulators becomes empty, m_rxBusyUntil
+    = (S - 1) + d, and m_authorizedDlGrants records the authorized PDSCH starting
+    at S + d. When SendPeriodicBsrAndCqi (aligned to RACH completion phase + d) or
+    NotifyUlDataQueued fires at S + d (or anywhere in [S + d, S + 1 + d) while rep
+    0 is in flight), now < m_rxBusyUntil + 1 ms is false and m_dlAccumulators is empty,
+    so SendUlControl transmits 1-8 ms UL PUCCH directly over the UE''s own authorized
+    DL PDSCH, causing self-inflicted HD-FDD conflict drops (++m_hdFddConflictDrops)
+    and 100% TB loss. (2) SendUlData (PUSCH) and SendPrachPreamble (PRACH) never record
+    their scheduled UL TX windows in m_ulPucchWindows (or a shared UL busy window
+    list). During any active or scheduled multi-repetition UL PUSCH (e.g., 8-2048
+    ms), SendPeriodicBsrAndCqi / NotifyUlDataQueued transmits a 23 dBm UL PUCCH simultaneously
+    with the 23 dBm UL PUSCH, violating 3GPP TS 36.213 Sec. 10.1.1 / TS 36.101 Power
+    Class 3 single-carrier SC-FDMA uplink (26 dBm total TX power), and when a 4-8
+    ms CE Mode B PUCCH starts near PUSCH end it extends m_txBusyUntil past the scheduler''s
+    reserved uePuschEnd, triggering HD-FDD conflict drops on the next scheduler-valid
+    DL MPDCCH/PDSCH.'
+- id: emtc-m0-audit-1-emtc-m0-connected-ue-rar
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: null
+  title: Connected and WAIT_MSG4 UEs (m_rnti != 0) accumulate other UEs' RA-RNTI RAR
+    bundles, blocking HD-FDD BSR/CQI
+  spec_refs:
+  - 3GPP TS 36.321 Sec. 5.1.4 (Random Access Response reception / RA-RNTI window)
+  - 3GPP TS 36.213 Sec. 9.1.5 (MPDCCH monitoring)
+  files:
+  - contrib/emtc/model/emtc-ue-phy.cc
+  test_suites:
+  - emtc
+  - emtc-ntn
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'In EmtcUePhy::HandleDlSpectrumRxEnd (emtc-ue-phy.cc:1154-1158), isBroadcast
+    is computed as (params->signalType == EmtcSignalType::DL_BROADCAST) || (params->rnti
+    == 0), so any Msg2 RAR MPDCCH or RAR PDSCH (params->isRar == true, params->rnti
+    == 0) and idle-mode Paging (DL_CONTROL, rnti == 0) is processed by every UE in
+    the cell regardless of whether the UE is already RRC_CONNECTED or WAIT_MSG4 (m_rnti
+    != 0). Per 3GPP TS 36.321 Sec. 5.1.4 and TS 36.213 Sec. 9.1.5, a UE only monitors
+    RA-RNTI during its own RAR window (when m_rnti == 0), never after acquiring a
+    T-C-RNTI or C-RNTI. As a result, whenever another UE performs RACH (especially
+    CE2/CE3 with 16-32 ms RAR MPDCCH + 16-64 ms RAR PDSCH), every connected HD-FDD
+    UE in the cell: (1) bypasses the HD-FDD UL->DL guard (!isBroadcast is false) and
+    receives the other UE''s RAR even while actively transmitting UL PUSCH; (2) populates
+    m_dlAccumulators and m_authorizedRarGrants with the other UE''s RAR bundle and
+    overwrites m_rxBusyUntil, m_lastRsrpDbm, and m_lastSinrDb; and (3) has all of
+    its own HD-FDD UL BSR and CQI transmissions blocked (SendUlControl returns false
+    whenever !m_dlAccumulators.empty()) for up to 96 ms per CE3 RAR attempt.'
+- id: emtc-m0-audit-1-emtc-m0-t317-ul-rlc-drai
+  milestone: M0
+  severity: P0
+  layer: 2
+  repo: emtc
+  issue: sjeon87/emtc#2
+  issue_item: null
+  title: EmtcUeMac drains and permanently destroys queued UL RLC SDUs on UL grants
+    while NTN T317 is expired during T318
+  spec_refs:
+  - 3GPP TS 36.321 Sec. 5.2 (Maintenance of Uplink Time Alignment)
+  - 3GPP TS 36.321 Sec. 5.4.2.1 (UL-SCH data transfer)
+  - 3GPP TS 36.331 Sec. 5.2.2.25 (T317/T318 NTN UL synchronization validity)
+  files:
+  - contrib/emtc/model/emtc-mac.cc
+  test_suites:
+  - emtc-ntn
+  depends_on: []
+  status: needs_human
+  commit: null
+  audit_status: rejected
+  rationale: 'In EmtcUeMac::OnDlCtrlRx (emtc-mac.cc:1502-1560), the MPDCCH_UL_DCI
+    handler checks only m_rachState == RachState::CONNECTED and rnti match before
+    calling m_ulRlc->BuildTransportBlock(grant.tbsBytes) and passing the dequeued
+    burst to m_phy->SendUlData(grant, burst, piggyback), whose boolean return value
+    is ignored. It never checks m_phy->IsUlSynchronized(). Per 3GPP TS 36.321 Sec.
+    5.2 / Sec. 5.4.2.1 and TS 36.331 Sec. 5.2.2.25, once TS 36.331 T317 UL synchronization
+    validity expires, the UE remains in RRC_CONNECTED while T318 runs to re-acquire
+    OTA SIB31, and MAC must suspend UL-SCH transmission without consuming RLC TX queue
+    data for grants it cannot transmit. Because the eNB does not instantaneously know
+    T317 expired and continues sending UL grants while T318 is running: (1) in Rel-17
+    NTN UL HARQ Mode B (!grant.harqFeedbackEnabled), every incoming UL grant irreversibly
+    dequeues an RLC PDU from m_ulRlc and drops it when SendUlData returns false, destroying
+    100% of queued UL SDUs (and breaking multi-segment SDU reassembly) within milliseconds
+    even if fresh OTA SIB31 restores UL sync well before T318 expires; and (2) in
+    UL HARQ Mode A in LEO-600 (e.g., RTT 4-10 ms, 4 attempts <= 64 ms < 80 ms SIB31
+    periodicity), incoming grants drain all HARQ processes out of m_ulRlc into m_ulHarqBuffers
+    and eNB exhausts maxRetxDrops before SIB31 arrives, permanently losing queued
+    UL packets without RLF.'

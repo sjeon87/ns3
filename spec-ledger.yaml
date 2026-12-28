@@ -1,5 +1,5 @@
 version: 1
-updated_at: '2026-12-28'
+updated_at: '2026-12-29'
 convergence_policy:
   max_gate_retries: 3
   max_audit_retries: 2
@@ -3254,9 +3254,9 @@ items:
   - nr-ntn-f1-split
   - nr-ntn-payload-architecture
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: f6e95a0a334805667645d1f51a0e3fca2cc4ee91
+  audit_status: approved
   rationale: '(1) NrNtnF1SplitManager (nr-ntn-f1-split.cc:1180-1295) never hooks NrGnbRrc::ConnectionRelease
     to detach/dispose NrNtnF1UProxy when a UE leaves via HO/CHO/RLF/release. Each
     leaked proxy holds strong Ptr<NrPdcp>/Ptr<NrRlc> after RemoveUe() frees NrUeManager

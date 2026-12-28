@@ -3395,9 +3395,9 @@ items:
   - nr-ntn-phase2
   - nr-ntn-payload-architecture
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: a71e1943028991495e7c59397e6485a646ae86ef
+  audit_status: approved
   rationale: 'ns-3 Object::~Object() does not call DoDispose(), and all NR RLC/PDCP
     classes cancel scheduled timers only inside DoDispose(). (1) NrGnbRrc::RemoveUe()
     (nr-gnb-rrc.cc:5130-5146), NrUeManager::DoDispose() (lines 381-398), and ReleaseDataRadioBearer()
@@ -3468,9 +3468,9 @@ items:
   - nr-ntn-payload-architecture
   - nr-ntn-cho-group-ho
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 248e9ae137c70ecbeb49df427cb24680f46a2a51
+  audit_status: approved
   rationale: 'Under NrNtnS1apDelayProxy (regenerative full-gNB feeder RTT of 20-500
     ms): (1) NrEpcGnbApplication::DoUeContextRelease() (nr-epc-gnb-application.cc:241-265)
     never removes imsi from m_imsiRntiMap, and DoInitialContextSetupRequest() (line

@@ -3195,9 +3195,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 49370187a87b08ffc5470b31954a48679f0bd483
+  audit_status: approved
   rationale: NrGnbMac::DoSlotDlIndication() (lines 851-862) refreshes every attached
     UE's m_beamId in the scheduler every DL slot via CschedUeConfigReq, whereas DoSlotUlIndication()
     (lines 928-990) has no beam refresh loop (and BeamChangeReport at line 1632 is
@@ -3288,9 +3288,9 @@ items:
   test_suites:
   - nr-ntn-f1-split
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 7a6e97b070737915d9cb1f32d521904e85ca5678
+  audit_status: approved
   rationale: 'In NrNtnF1UProxy (nr-ntn-f1-split.cc:170-198, 335-379): (1) When SendDddsFeedback()
     fires during idle startup/pause (m_inFlightDlBytes == 0 && m_cuPacingQueue.empty()),
     it returns without rescheduling m_dddsEvent. Because TransmitPdcpPdu() only calls
@@ -3324,9 +3324,9 @@ items:
   - nr-ntn-f1-split
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: e6ac8e25511f6a7cd8a47f11774113dc5e2e3405
+  audit_status: approved
   rationale: 'Distinct from DiscardTimer==0 tracked in M1-03: (1) NrNtnF1UProxy::ScheduleDeliverToDuRlc()
     (nr-ntn-f1-split.cc:200-214) stores only EventId (not TransmitPdcpPduParameters),
     so SwitchDuBearer()''s CancelPendingDuDeliveries() (line 392) permanently destroys
@@ -3361,9 +3361,9 @@ items:
   test_suites:
   - nr-ntn-f1-split
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: b9c70dfbae410b2c3520a6d30fa397735e0aebff
+  audit_status: approved
   rationale: 'Incomplete M0-25 fix (commit 722d39cc fixed only NrUeRrcProtocolIdeal):
     UeRrcProtocolReal::SetGnbRrcSapProvider() (nr-rrc-protocol-real-ue.cc:310) still
     binds m_gnbRrcSapProvider directly to m_knownGnb.at(cellId)->GetRrc()->GetNrGnbRrcSapProvider()

@@ -3098,9 +3098,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-cho-group-ho
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 5c5319020673b13cc8fd4d84d5a8be7738545cca
+  audit_status: approved
   rationale: (1) Neither DoStartContentionBasedRandomAccessProcedure() (line 1493),
     RecvRaResponse() (line 880), nor DoReset() (lines 1621-1647) resets m_preambleTransmissionCounter,
     and RaResponseTimeout() (line 1459) checks strict equality (m_preambleTransmissionCounter
@@ -3129,9 +3129,9 @@ items:
   test_suites:
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: f0270bb5c50d4a8732f8686ac2743fc4b9575249
+  audit_status: approved
   rationale: 'Orthogonal to M1-04 (dB-vs-MCS AMC application): DoSchedDlTriggerReq()
     (lines 3124, 3190) and DoSchedUlTriggerReq() (lines 3220, 3288) merge previously
     deferred NACKs from m_dlHarqToRetransmit/m_ulHarqToRetransmit into harqFeedback
@@ -3164,9 +3164,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: d3b5046ce62988f06cc33a983c6ccaf31a00b2bd
+  audit_status: approved
   rationale: '(1) NrMacSchedulerNs3::ResetExpiredHARQ() (lines 1443-1459) uses maxHarqTimer
     = (m_harqTimeoutSlots > 0) ? m_harqTimeoutSlots : GetNumHarqProcess(), ignoring
     CellSpecificKoffset (GetDlK1Delay / GetUlK2Delay) whenever default HarqTimeoutSlots
@@ -3225,9 +3225,9 @@ items:
   - nr-test-sched
   - nr-test-tdd-ul-dl-regression
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 39f0cab96409358f1e2ef50d7f6a6eaa1754584b
+  audit_status: approved
   rationale: In NrMacSchedulerNs3::ScheduleDl() (line 2279, S slots) and ScheduleUl()
     (line 2458, F/UL slots), UL CTRL is appended via AppendCtrlSym(GetSymbolsPerSlot()
     - 1, m_ulCtrlSymbols, DciInfoElementTdma::UL, ...) instead of GetSymbolsPerSlot()

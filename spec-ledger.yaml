@@ -2970,9 +2970,9 @@ items:
   - nr-test-rlc-um-rx
   - nr-test-rlc-um-e2e
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 31b109d04acf870e8734d5edb85ae3f274e9acdb
+  audit_status: approved
   rationale: 'In NrRlcUm::DiscardIncompleteSegments() (lines 954-966), givenUp(value)
     returns false for any SN outside the reordering window, misclassifying an evicted
     predecessor behind (VR(UH) - WindowSize) as still ahead of VR(UH), so a stale
@@ -3002,9 +3002,9 @@ items:
   test_suites:
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 22e6dfb3c51b2bccb2aaca0c6c213ab2a28dae3d
+  audit_status: approved
   rationale: 'In DoScheduleDlData() (nr-mac-scheduler-ns3.cc:1834-1915) and DoScheduleUlData()
     (lines 2081-2129), Rel-17 partial HARQ feedback disabling (e.g., 32-HARQ with
     PIDs 0..15 feedback-enabled and PIDs 16..31 feedback-disabled, mask = 0xFFFF0000,
@@ -3035,9 +3035,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 083d6289b6846e6625cab126d4f23d1748089f79
+  audit_status: approved
   rationale: Unlike DoScheduleDl() (nr-mac-scheduler-ns3.cc:3013-3022), DoScheduleUl()
     (lines 2645-2656) calls ScheduleUlHarq() when ulSymAvail == 0 (e.g., when SRS
     + RACH Msg3 + Msg3 retx consume all slot symbols) without re-queuing eligibleUlHarq
@@ -3065,9 +3065,9 @@ items:
   - nr-ntn-phase2
   - nr-ntn-timing-sync-test
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: ef37385bdb0092e6019084aec9624f32d90ecc75
+  audit_status: approved
   rationale: In NrUeMac::SendNewData() (lines 1276-1325), before invoking SendRetxData()
     or SendTxData(), UE MAC checks if (m_ulDciTotalUsed + activeLcs * MinDataSubPduBytes()
     > tbLimit) (where MinDataSubPduBytes() = 9 B and tbLimit = tbSize - 5 B) and skips

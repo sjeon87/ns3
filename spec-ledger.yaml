@@ -2677,9 +2677,9 @@ items:
   - nr-ntn-phase2
   - nr-ntn-cho-group-ho
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: e995bf98fb3c5833030493133ee326d6f3be1c07
+  audit_status: approved
   rationale: "Regression/gap in M0-06 (nr-spectrum-phy.cc:1285-1300, 2218-2227): m_harqPhyModule\
     \ only resets m_dlDecoded / m_dlHistory when AddExpectedTb() sees m_ndi == 1 (schedulers\
     \ hardcode NDI=1 on initial TX and NDI=0 on retx rather than a per-TB toggle).\
@@ -2848,9 +2848,9 @@ items:
   test_suites:
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 40cafc61c721506c14da53919d93f75df3eb5675
+  audit_status: approved
   rationale: In NrNtnRlcAm::ProcessStatusPdu() (line 871) and ExpirePollRetransmitTimer()
     (line 1185), m_retxBytes accumulates raw SDU payload size (entry.sdu->GetSize())
     without the 4-byte (18-bit SN) or 3-byte (12-bit SN) RLC AM header, and SendBufferStatusReport()
@@ -2883,9 +2883,9 @@ items:
   - nr-ntn-phase2
   - nr-ntn-timing-sync-test
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 210a0f3e989aa8138b4230260cb7594f49942352
+  audit_status: approved
   rationale: In NrRlcAm::DoReceivePdu() (lines 1171-1305, used unconditionally by
     SRB1 and standard AM DRBs), when a STATUS PDU NACKs a lost PDU (e.g., SN=0) while
     covering POLL_SN (e.g., SN=1), DoReceivePdu() moves SN=0 into m_retxBuffer, cancels
@@ -2916,9 +2916,9 @@ items:
   - nr-ntn-phase2
   - nr-ntn-timing-sync-test
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: a512c88bf2493cb82f35efacd101be71484bdc6c
+  audit_status: approved
   rationale: 'In NrRlcUm::DoTransmitPdcpPdu() (lines 155-163), an idle UM bearer calls
     DoTransmitBufferStatusReport() once without starting m_bsrTimer (RestartBsrTimer()
     is only called from DoNotifyTxOpportunity and ExpireBsrTimer). NrUeMac transitions
@@ -2944,9 +2944,9 @@ items:
   test_suites:
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: b8c0fbe41caf317ccde0af6f99302a0032081077
+  audit_status: approved
   rationale: NrPdcp::ReorderingTimer explicitly permits Time(0) (3GPP t-Reordering
     = ms0) via MakeTimeChecker(Time(0), Seconds(10)) (lines 110-114). However, DoReceivePdu()
     (line 674) and ExpireReorderingTimer() (line 446) guard scheduling with && !m_reorderingTimerVal.IsZero().

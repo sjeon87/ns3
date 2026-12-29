@@ -3903,9 +3903,9 @@ items:
   - nr-test-sched-ofdma-frequency-domain
   - nr-test-ri-pmi
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 2d3791768bd43c99f9fa763a6d426656432a8a25
+  audit_status: approved
   rationale: Per TS 38.214 Sec. 5.2.2.1, CQI spectral efficiency is already per-layer,
     yet NrMacSchedulerCQIManagement::DlCqiReported() (nr-mac-scheduler-cqi-management.cc:163-170)
     divides sinr /= info.m_ri and stores it in m_dlSbMcsInfo. NrMacSchedulerUeInfo::GetDlMcs()
@@ -3931,9 +3931,9 @@ items:
   test_suites:
   - nr-qos-rule-classifier
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 55c7217697ffdc5b8fca52dbbded088f8678fe2f
+  audit_status: approved
   rationale: NrHelper::ActivateDedicatedQosFlow(NetDeviceContainer ueDevices, NrQosFlow
     flow, Ptr<NrQosRule> rule) (helper/nr-helper.cc:1426-1438) places `return qosFlowId;`
     inside the `for (auto i = ueDevices.Begin(); ...)` loop body, silently activating

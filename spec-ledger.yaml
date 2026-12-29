@@ -3502,9 +3502,9 @@ items:
   - nr-ntn-cho-group-ho
   - nr-test-tr36839-handover-failure
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 1a53e81a9ff719079415dc4f9e4a5bb3b4599be2
+  audit_status: approved
   rationale: In NrUeManager::RecvHandoverPreparationFailure() (nr-gnb-rrc.cc:1868-1878),
     when a target gNB aborts a reactive handover (e.g., target HandoverJoiningTimeout
     or max RACH failure) and sends X2 HANDOVER PREPARATION FAILURE while source is
@@ -3562,9 +3562,9 @@ items:
   - nr-test-inter-freq-handover
   - nr-test-ue-carrier-order
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 1b8c68d822a2eff8de36c9a0a5dd27b7d16be899
+  audit_status: approved
   rationale: NrGnbRrc::AddNeighbourMeasFrequency(uint32_t arfcn, uint8_t dlBandwidth)
     (nr-gnb-rrc.h:1205, 2218; nr-gnb-rrc.cc:3794-3818) takes and stores dlBandwidth
     as uint8_t even though NrGnbNetDevice::GetBwpDlBandwidth() and MeasObjectEutra::allowedMeasBandwidth
@@ -3594,9 +3594,9 @@ items:
   - nr-ntn-cho-group-ho
   - nr-ntn-timing-sync-test
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 01d960f6d4877cf59ad311226744228447aa64d1
+  audit_status: approved
   rationale: NrGnbRrcProtocolReal::DoSendSystemInformation() (nr-rrc-protocol-real-gnb.cc:321-342,
     with UseRealAirDelayForSib2=true adding up to ~130 ms NTN one-way delay) and NrGnbRrcProtocolIdeal::DoSendSystemInformation()
     (nr-rrc-protocol-ideal.cc:411-430) check ueRrc->GetCellId() == cellId only at
@@ -3627,9 +3627,9 @@ items:
   - nr-test-asn1-encoding
   - nr-test-rrc
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 65d88e0ebdd2c2e6f71bb42c35d030bf3f8806cf
+  audit_status: approved
   rationale: (1) NrRrcConnectionSetupHeader::PreSerialize() (nr-rrc-header.cc:5203-5214)
     sets nonCriticalExtension absent (bit 0 = 0) yet unconditionally writes 2 extra
     bits, which Deserialize() (lines 5266-5278) skips; Deserialize() then calls GetSerializedSize()

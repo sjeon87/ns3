@@ -760,11 +760,22 @@ async def run_full_module_audit(repo: str, milestone: str, round_idx: int, ledge
         if later_items
         else ""
     )
-    repo_scope_note = (
-        "\nScope exclusion for `nr`: Do NOT audit or report defects in Sidelink (`model/sidelink/`, `helper/sidelink/`, `test/sidelink/`).\n"
-        if repo == "nr"
-        else ""
-    )
+    if repo == "nr" and milestone == "M0":
+        repo_scope_note = (
+            "\nScope for `nr` in M0:\n"
+            "- Audit NTN paths (`model/ntn/`, `helper/ntn/`, `test/ntn/`), NTN-coupled code paths in core NR "
+            "(`nr-spectrum-phy`, `nr-gnb-phy`, `nr-ue-phy`, `nr-gnb-mac`, `nr-ue-mac`, `nr-pdcp`, `nr-rlc-am`, "
+            "`nr-gnb-rrc`, `nr-ue-rrc`, `nr-epc-*`), and any regressions introduced by verified M0 commits.\n"
+            "- Do NOT audit or report defects in Sidelink (`model/sidelink/`, `helper/sidelink/`, `test/sidelink/`).\n"
+            "- Do NOT report standalone pre-existing upstream terrestrial `cttc-lena/nr` issues unrelated to NTN or M0 regressions "
+            "(those are tracked in M1/M2 above).\n"
+        )
+    elif repo == "nr":
+        repo_scope_note = (
+            "\nScope exclusion for `nr`: Do NOT audit or report defects in Sidelink (`model/sidelink/`, `helper/sidelink/`, `test/sidelink/`).\n"
+        )
+    else:
+        repo_scope_note = ""
 
     async def _audit(scope) -> dict:
         prompt = (
@@ -924,6 +935,13 @@ for milestone in MILESTONES:
             # If caller requested a bounded canary/batch (item_ids or max_items_per_repo > 0), stop after 1 cycle
             if EXPLICIT_ITEM_IDS or MAX_ITEMS_PER_REPO > 0:
                 ms_report["status"] = "batch_completed"
+                break
+
+            # Prevent infinite retries when a full cycle verified zero items and only escalated
+            if not cycle_verified and cycle_escalated:
+                log(f"[{milestone} cycle {cycle}] Zero items verified ({len(cycle_escalated)} escalated); stopping to avoid retry spin")
+                ms_report["status"] = "partial_needs_human"
+                ms_report["needs_human"] = [e["id"] for e in cycle_escalated]
                 break
 
             # Otherwise loop to check newly unblocked items or enter Full Audit

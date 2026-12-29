@@ -3432,9 +3432,9 @@ items:
   - nr-ntn-cho-group-ho
   - nr-test-x2-handover
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 0830016e66c3d711c07cf4f5c62586a061c6a238
+  audit_status: approved
   rationale: 'Two call sites in nr-gnb-rrc.cc pass drbid (= qfi + 2) into APIs expecting
     qfi: (1) NrGnbRrc::DoRecvUeData() (line 4805) calls GetUeManager(rnti)->SendData(teidInfoIt->second.drbid,
     params.ueData), where x2uTeidInfo.drbid was stored as drbid (e.g., 3 for QFI 1
@@ -3799,9 +3799,9 @@ items:
   - nr-test-subband
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: df22cfec2eddf1701019e4fd92afb5e406066eb4
+  audit_status: approved
   rationale: '(1) NrIntfNormChanMat::ExtractOptimalPrecodingMatrices() (nr-mimo-matrices-eigen.cc:196-217)
     allocates optPrecoders with (GetNumRows(), rank) = (nRx, rank) instead of (nTx,
     rank) and loops i < m_numRows: any asymmetric MIMO (4T2R, 8T2R, 8T4R, 2T4R) immediately
@@ -3837,9 +3837,9 @@ items:
   - nr-test-sched-ofdma-frequency-domain
   - nr-test-sched-symbols-per-beam
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: a60de169d4cf4f3ebc7c29494ae81c0a989e4d29
+  audit_status: approved
   rationale: (1) In NrMacSchedulerOfdma::ReapStarvedUeResources() (nr-mac-scheduler-ofdma.cc:219-222,
     266-298), reaping the last allocated UE drops assignedResources.m_rbg to 0 and
     sets assignedResources.m_sym = 0, then immediately passes assignedResources to
@@ -3870,9 +3870,9 @@ items:
   test_suites:
   - nr-test-sched-lc
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: b9df1f3b0c04ee731b4228b7503047fd85cc382c
+  audit_status: approved
   rationale: '(1) In NrMacSchedulerLcQos::DoAssignBytesToDlLC() (nr-mac-scheduler-lc-qos.cc:78-85),
     sumErabGueanteedBitRate sums m_eRabGuaranteedBitrateDl / 8 (bytes per SECOND)
     and compares it directly against tbs (bytes per SLOT) without multiplying by slotPeriod.GetSeconds()

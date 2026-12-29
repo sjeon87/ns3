@@ -3796,7 +3796,7 @@ items:
   - contrib/nr/model/nr-pm-search-ideal.cc
   - contrib/nr/model/nr-pm-search-fast.cc
   test_suites:
-  - nr-test-ri-pmi
+  - nr-test-subband
   - nr-ntn-phase2
   depends_on: []
   status: needs_human
@@ -3929,7 +3929,7 @@ items:
   files:
   - contrib/nr/helper/nr-helper.cc
   test_suites:
-  - nr-test-qos-rule-classifier
+  - nr-qos-rule-classifier
   depends_on: []
   status: needs_human
   commit: null

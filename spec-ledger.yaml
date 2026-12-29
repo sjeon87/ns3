@@ -4248,9 +4248,9 @@ items:
   - nr-rlf-tdd
   - nr-x2-handover
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 2551a6c2b8eeea8f7fc76d155c8255dc48bd73a0
+  audit_status: approved
   rationale: 1) NrSpectrumPhy::ResetHarq() (nr-spectrum-phy.cc:1411-1421) and SetNoisePowerSpectralDensity()
     (:612-628) never cancel active m_endRxDataEvent/m_endRxCtrlEvent or reset m_state
     to IDLE across HO/CHO/RLF/cell-reselection. When a target cell's DL CTRL or DL
@@ -4283,9 +4283,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-phase2
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 4b60e4a8620798d32201ae5134dab66385156735
+  audit_status: approved
   rationale: 'M0 regressions in commits 8deeeb05 and d238ccb7: 1) NrSpectrumPhy::BindPendingTbToActiveRx()
     (nr-spectrum-phy.cc:1735-1748, 1805-1845) discards any pending UL ExpectedTb whose
     arrival age exceeds std::max(GetNormalCpDuration(), m_maxTaResidualTolerance).
@@ -4929,9 +4929,9 @@ items:
   - nr-ntn-cho-group-ho
   - nr-ntn-phase2
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 2bae109a056100986d99b6cb44f603db2c7e940f
+  audit_status: approved
   rationale: 1) NrPdcp::ReestablishAmDrb() (nr-pdcp.cc:338-350) iterates m_amUnconfirmedTxSdus
     without checking if (entry.confirmed) continue, overwriting entry.confirmed =
     false and retransmitting all already-confirmed AM SDUs pinned behind any single
@@ -4960,9 +4960,9 @@ items:
   - nr-ntn-phase2
   - nr-ntn-timing-sync-test
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 231a833bc3934310049b69c869f19025e1d9f32b
+  audit_status: approved
   rationale: '1) Missed counterpart to nr-m0-39: NrNtnRlcAm::SendBufferStatusReport()
     (nr-ntn-rlc-am.cc:475) sets r.txQueueSize = m_txQueueBytes omitting the 4 B (18-bit)
     / 3 B (12-bit) RLC AM header, and DoNotifyTxOpportunity() (:592-594) over-constrains
@@ -4995,9 +4995,9 @@ items:
   - nr-ntn-phase2
   - nr-ntn-timing-sync-test
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: cc6cc868543d862a2891823228fc2e912bc82372
+  audit_status: approved
   rationale: '1) Missed edge case of nr-m0-40/41: Neither NrRlcAm (nr-rlc-am.cc:965-974,1614-1620,1668-1675)
     nor NrNtnRlcAm (nr-ntn-rlc-am.cc:1014-1022,1137-1144,1256-1260,1271-1278) arms
     m_bsrTimer when triggering a STATUS PDU (Poll, Reordering/Reassembly expiry, StatusProhibit

@@ -3532,9 +3532,9 @@ items:
   - nr-ntn-cho-group-ho
   - nr-test-x2-handover
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 91d5b5be026d033fe87a1b35bf9e55f1bcc81146
+  audit_status: approved
   rationale: NrUeManager::SetupDataRadioBearer() (nr-gnb-rrc.cc:484-499) ignores its
     qfi parameter and calls AddDataRadioBearerInfo() (lines 2649-2672), which assigns
     sequential DRBIDs (3, 5, 6, ...), then asserts qosFlowId == qfi. Because NrEpcMmeApplication

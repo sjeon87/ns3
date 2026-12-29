@@ -462,7 +462,7 @@ async def run_atomic_item(item: dict, ledger: dict) -> dict:
 
         already_implemented = False
         if resume_red_sha:
-            _, red_changed_out, _ = await run_shell(["git", "diff", "--name-only", f"{base_sha}..{resume_red_sha}"], sub_wt)
+            _, red_changed_out, _ = await run_shell(["git", "diff", "--name-only", f"{base_sha}...{resume_red_sha}"], sub_wt)
             illegal_red = [
                 f for f in red_changed_out.splitlines() if f and not (f.startswith("test/") or f == "CMakeLists.txt")
             ]
@@ -626,7 +626,7 @@ async def run_atomic_item(item: dict, ledger: dict) -> dict:
                     }
 
                 _, diff_text, _ = await run_shell(["git", "diff", f"{red_sha}..HEAD"], sub_wt)
-                _, test_diff, _ = await run_shell(["git", "diff", f"{base_branch}..{red_sha}"], sub_wt)
+                _, test_diff, _ = await run_shell(["git", "diff", f"{base_branch}...{red_sha}"], sub_wt)
                 auditor_prompt = (
                     f"ADVERSARIAL 3GPP AUDIT for {item_id} (round {audit_round}/{MAX_AUDIT_RETRIES}).\n"
                     f"Submodule: {sub_wt} | Branch: {branch_name}\n"

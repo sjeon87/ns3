@@ -3758,7 +3758,8 @@ items:
   files:
   - contrib/nr/model/nr-amc.cc
   test_suites:
-  - nr-test-ri-pmi
+  - nr-amc-tb-size
+  - nr-test-subband
   - nr-test-sched-ofdma-frequency-domain
   - nr-ntn-phase2
   depends_on: []

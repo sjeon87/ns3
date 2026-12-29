@@ -3663,9 +3663,9 @@ items:
   - nr-test-rrc
   - nr-test-x2-handover
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: c1b6d1f844556a97a27b1fecf7f646b766d35f4e
+  audit_status: approved
   rationale: '(1) NrEpcSgwApplication::DoRecvDeleteSessionRequest() (nr-epc-sgw-application.cc:451-456)
     immediately erases teid from m_gnbByTeidMap and m_qfiByTeidMap before forwarding
     DeleteSessionRequest over delayed S5-C to PGW. Any in-flight DL GTP-U packet arriving
@@ -3727,9 +3727,9 @@ items:
   test_suites:
   - nr-ntn-payload-architecture
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 456876c13264298e4a54f59ac2aef21c8212ea55
+  audit_status: approved
   rationale: '(1) NrNtnKpiCollector::Configure() (lines 79-89) connects raw-this callbacks
     (OnUeHandoverStart/OnUeHandoverEndOk) to NrUeRrc traces, and neither ~NrNtnKpiCollector(),
     DoDispose() (lines 38-54), nor re-Configure() calls TraceDisconnectWithoutContext()

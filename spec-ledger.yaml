@@ -3694,9 +3694,9 @@ items:
   - nr-ntn-cho-group-ho
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: b0c2168e841e29c2a145ff7b2074155a71c62b23
+  audit_status: approved
   rationale: 'Three concrete wiring defects in NrNtnHelper::InstallScenario(): (1)
     When SetEnableCho(true, mode) is configured (lines 644-648, 871-874), NrNtnHelper
     installs NrNtnChoAlgorithm and X2 interfaces but never calls RegisterServingCell()
@@ -3763,9 +3763,9 @@ items:
   - nr-test-sched-ofdma-frequency-domain
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 0b2f7394710444c67de586dace4893ed62d0d12e
+  audit_status: approved
   rationale: (1) In NrAmc::GetSbMcs() and ExtractSbFromMat() (nr-amc.cc:373-403),
     lastSubbandSize = sinrMat.GetNumCols() % subbandSize evaluates to 0 whenever nRbs
     % subbandSize == 0 (e.g., 52 RBs / sb=4 in 10 MHz NR/NTN, 24, 48, 100 RBs), copying

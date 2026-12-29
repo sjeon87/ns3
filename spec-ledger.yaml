@@ -5414,9 +5414,9 @@ items:
   test_suites:
   - nr-ntn-payload-architecture
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 72274c76c2b72bdc53d3c9f670ca4b9555b642b8
+  audit_status: approved
   rationale: 'Missed in nr-m0-58: NrNtnS1apDelayProxy::~NrNtnS1apDelayProxy() and
     DoDispose() (nr-ntn-s1ap-socket-proxy.cc:170-220) delete m_mmeProxy/m_gnbProxy
     without restoring real SAP pointers on gnbApp/mmeApp (next S1-AP call dereferences
@@ -5443,9 +5443,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-payload-architecture
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 63eea82a6cae0e702cabc67aee7a8ef05a19cbb3
+  audit_status: approved
   rationale: NrNtnTimingAdvance::GetTotalTa() (nr-ntn-timing-advance.cc:397-415) gates
     the 2-hop ideal open-loop TA path on m_gnssErrorStdM == 0.0. Enabling GnssErrorStdMeters
     > 0 in TRANSPARENT mode before first SIB19 or after ClearTaCommonInfo() skips
@@ -5470,9 +5470,9 @@ items:
   test_suites:
   - nr-ntn-cho-group-ho
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 50a32859326e278a8e0c031b57204f45ba06b23f
+  audit_status: approved
   rationale: 'Missed in nr-m0-19/18/08: NrNtnChoAlgorithm::PrepareUe() (nr-ntn-cho-algorithm.cc:393-423)
     and NrUeManager::PrepareConditionalHandover() (nr-gnb-rrc.cc:970-973) both return
     early whenever the allowed candidate list becomes empty (e.g., all previously
@@ -5498,9 +5498,9 @@ items:
   - nr-ntn-f1-split
   - nr-ntn-payload-architecture
   depends_on: []
-  status: open
-  commit: null
-  audit_status: pending
+  status: verified
+  commit: 4287f9370e4a475dbaff047631896f7ccea39406
+  audit_status: approved
   rationale: 1) NrNtnHelper::InstallScenario() (helper/ntn/nr-ntn-helper.cc:960-971,1043)
     scans global NodeList::Begin() for the first NrEpcMmeApplication instead of using
     res.epcHelper->GetMmeApplication(). In any multi-EPC scenario (TN+NTN coexistence,

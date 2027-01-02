@@ -6079,9 +6079,9 @@ items:
   - nr-ntn-timing-sync-test
   - nr-ntn-cho-group-ho
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: c70c027d69994e4dd3b3dc5f383abe411c938181
+  audit_status: approved
   rationale: NrUeMac::m_miUlHarqProcessesPacket defaults to 16 entries (TypeId default
     at nr-ue-mac.cc:273; header member init 20 at nr-ue-mac.h:476) and SetNumHarqProcess()
     is ONLY ever invoked inside NrHelper::DoAttachToGnb() (helper/nr-helper.cc:1290)

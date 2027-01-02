@@ -6314,9 +6314,9 @@ items:
   - nr-ntn-phase2
   - nr-ntn-timing-sync-test
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 9cef59cfc21283db28d16ccc0aba6038ad6c6292
+  audit_status: approved
   rationale: 'M0 regression from commit 775868b3: NrUePhy::PhyCtrlMessagesReceived()
     (nr-ue-phy.cc:765-773) calls m_spectrumPhy->NotifyDlDciNdi() immediately upon
     DL DCI reception (while m_state == RX_DL_CTRL) before branching on k0Delay ==
@@ -6344,9 +6344,9 @@ items:
   test_suites:
   - nr-ntn-phase2
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: b52b8e5719a4c566fc3a13df33c8895d649770b9
+  audit_status: approved
   rationale: In NrSpectrumPhy::EndRxDataInternal() (nr-spectrum-phy.cc:3486-3513),
     m_interferenceData->EndRx() is invoked before checking uePhy->HasHdFddUlTxConflict(m_firstRxStart,
     rxEnd). When an HD-FDD UE aborts a DL DATA reception due to an overlapping UL
@@ -6512,9 +6512,9 @@ items:
   - emtc
   - emtc-ntn
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: fae42b19e2cd66ded870175ae1c4f22f9cd65ca9
+  audit_status: approved
   rationale: After M0-07 (commit 027cec8) applied EmtcErrorModel::ComputeDataBler
     to DL_BROADCAST and added multi-repetition DL_BROADCAST combining in EmtcUePhy::HandleDlSpectrumRxEnd
     (emtc-ue-phy.cc:1612-1677), and M0-08 (commit ac7e928) required OTA SIB31_NTN

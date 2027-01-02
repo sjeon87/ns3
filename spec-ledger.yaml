@@ -1,5 +1,5 @@
 version: 1
-updated_at: '2026-12-31'
+updated_at: '2027-01-02'
 convergence_policy:
   max_gate_retries: 3
   max_audit_retries: 2
@@ -5905,9 +5905,9 @@ items:
   test_suites:
   - nr-ntn-cho-group-ho
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 8fde1eefdacdfbf178289d3f26570a6e8fb269c3
+  audit_status: approved
   rationale: 'Three source-gNB CHO transaction lifecycle P0 bugs in NrUeManager (nr-gnb-rrc.cc):
     (1) PrepareHandover() (lines 868-872) immediately calls CancelAllChoCandidates(0)
     upon entering HANDOVER_PREPARATION—an X2+air RTT before reconfigurationWithSync
@@ -6246,9 +6246,9 @@ items:
   test_suites:
   - nr-ntn-payload-architecture
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 8afcf8140a402cd8ac7848030bec8faca314ccdd
+  audit_status: approved
   rationale: 'NrNtnTransparentRelay::SwitchGateway() (nr-ntn-transparent-relay.cc:129-155,
     217-235) updates m_twoHopDelay in place immediately, causing three P0 failures:
     (1) RefreshSib19AndDelay() calls primaryPhy->SetSib19(sib19), which never resets
@@ -6281,9 +6281,9 @@ items:
   test_suites:
   - nr-ntn-timing-sync-test
   depends_on: []
-  status: needs_human
-  commit: null
-  audit_status: rejected
+  status: verified
+  commit: 050365116f66873b9c47cc69e477bf3845da688b
+  audit_status: approved
   rationale: M0 commit 0f205cb8 added N_TA_offset (NTaOffsetTc) to NrNtnTimingAdvance::GetTotalTa()
     (nr-ntn-timing-advance.cc:441-459), advancing UE UL transmissions by N_TA_offset
     * Tc per TS 38.213 Sec. 4.2, but NrGnbPhy::UlData() (nr-gnb-phy.cc:2070-2105)
